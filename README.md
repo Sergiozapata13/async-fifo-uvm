@@ -62,7 +62,7 @@ rtl/
 
 - [x] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
 - [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
-- [ ] Interfaces y agente de escritura UVM (`wr_fill_test`) — escrito, pendiente de correr en xsim
+- [x] Interfaces y agente de escritura UVM (`wr_fill_test` PASS en xsim; con BUG_3 falla por SVA)
 - [ ] Agente de lectura, modelo de referencia y scoreboard
 - [ ] Tests T1–T13, cobertura y regresión
 - [ ] Corrida en Cadence Xcelium (EDA Playground)

@@ -11,7 +11,12 @@ Registro de avances del FIFO asíncrono con verificación UVM. La entrada más r
 - Aserciones conectadas al reporte de UVM con la macro `SVA_ERR`: con `+define+ASYNC_FIFO_UVM` cada fallo es un `UVM_ERROR`. Esto cierra el pendiente del veredicto.
 - `sim\xsim\uvm.bat` para correr cualquier test con semilla y bug opcional.
 
-**Siguiente:** correr `wr_fill_test` en xsim; luego agente de lectura, modelo de referencia y scoreboard.
+**Resultado en xsim 2025.2 (a la primera)**
+- `wr_fill_test`, RTL limpio: TEST PASSED, `UVM_ERROR : 0`; 16 escrituras aceptadas y 24 bloqueadas por `wfull`, como se esperaba.
+- `wr_fill_test` con BUG_3: A1 detecta la primera escritura con `wfull` a los 295 ns; A7/A7R siguen la ocupación inválida hasta 29; la simulación se corta al llegar a 20 errores.
+- Al cortar por límite de errores (max quit count), UVM no ejecuta `report_phase` y no imprime TEST FAILED: la regresión debe decidir por el conteo de `UVM_ERROR`/`UVM_FATAL`.
+
+**Siguiente:** agente de lectura, modelo de referencia y scoreboard.
 
 ## 2026-12-16 (cierre) — Humo + SVA en Vivado xsim 2025.2
 
