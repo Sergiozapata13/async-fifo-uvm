@@ -6,6 +6,10 @@ Registro de avances del FIFO asíncrono con verificación UVM. La entrada más r
 
 **Resultado:** 5/5 corridas `[SMOKE] PASS` en xsim local, sin disparos de aserciones. Ocupación máxima 16/16 en 4 de 5 relaciones de reloj, más de 4 000 intentos de overflow y de underflow bloqueados en los casos 8:1 y 1:8.
 
+**B5 en xsim:** A6 se dispara en las 5 relaciones de reloj. En 2 de ellas (10:13 y 8:1) el testbench de humo reporta PASS porque los datos llegan bien: sin aserciones, el bug se habría escapado. En 1:8 el error se propaga (lecturas de posiciones vacías con X en `rdata`, A10; punteros cruzados, A7/A7R; 599 errores de dato).
+
+**Pendiente detectado:** el veredicto del humo no cuenta los errores de las SVA. En UVM, los fallos de aserción deben llegar al reporte (`UVM_ERROR`) para que el test falle solo, y los mensajes repetidos deben limitarse.
+
 **Estado de la semana 1:** RTL, aserciones y entorno local (xsim + UVM 1.2) validados en tres simuladores: Icarus, Verilator y xsim.
 
 ## 2026-12-16 (noche) — Primera corrida en Vivado xsim 2025.2
