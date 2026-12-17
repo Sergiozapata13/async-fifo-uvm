@@ -9,6 +9,7 @@ Registro de avances del FIFO asíncrono con verificación UVM. La entrada más r
 
 **Aprendido (compatibilidad xsim 2025.2)**
 - `$past()` dentro de una llamada a función o de un `$error` no compila: xsim no infiere el reloj. Se reemplazó en A3–A6 por registros explícitos del valor anterior (equivalentes). Regla del proyecto: `$past` solo directo en la propiedad.
+- `void'($urandom(seed))` no está soportado y `void'($value$plusargs(...))` da advertencias: se usan asignaciones normales.
 - `cover property` no está soportado en simulación; las covers quedan solo para Xcelium y sus objetivos pasan a los covergroups de UVM.
 
 ## 2026-12-16 (tarde) — Aserciones SVA

@@ -37,15 +37,17 @@ module tb_smoke;
   int max_occ = 0;
 
   // Relojes
+  int unused;   // destino de las funciones del sistema (xsim no acepta void'(...))
+
   initial begin
-    void'($value$plusargs("WCLK_PS=%d", wclk_ps));
-    void'($value$plusargs("RCLK_PS=%d", rclk_ps));
-    void'($value$plusargs("N=%d", n));
-    void'($value$plusargs("SEED=%d", seed));
-    void'($value$plusargs("WR_BUSY=%d", wr_busy));
-    void'($value$plusargs("RD_BUSY=%d", rd_busy));
+    unused = $value$plusargs("WCLK_PS=%d", wclk_ps);
+    unused = $value$plusargs("RCLK_PS=%d", rclk_ps);
+    unused = $value$plusargs("N=%d", n);
+    unused = $value$plusargs("SEED=%d", seed);
+    unused = $value$plusargs("WR_BUSY=%d", wr_busy);
+    unused = $value$plusargs("RD_BUSY=%d", rd_busy);
     $display("[SMOKE] wclk=%0d ps rclk=%0d ps N=%0d seed=%0d", wclk_ps, rclk_ps, n, seed);
-    void'($urandom(seed));
+    unused = $urandom(seed);   // fija la semilla del generador
   end
 
   initial forever #(wclk_ps/2) wclk = ~wclk;
