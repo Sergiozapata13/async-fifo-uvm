@@ -48,11 +48,14 @@ module async_fifo_sva #(
 
   // Valor sincronizado del ciclo anterior. Equivale a $past(), pero explicito:
   // xsim 2025.2 no infiere el reloj de $past dentro de una llamada a funcion.
-  logic [ADDR_W:0] wq2_rptr_d, rq2_wptr_d;
+  // Regla del proyecto: nunca usar $past dentro de una funcion ni de un $error.
+  logic [ADDR_W:0] wq2_rptr_d, rq2_wptr_d, wptr_d, rptr_d;
   always_ff @(posedge wclk or negedge wrst_n)
-    if (!wrst_n) wq2_rptr_d <= '0; else wq2_rptr_d <= wq2_rptr;
+    if (!wrst_n) begin wq2_rptr_d <= '0; wptr_d <= '0; end
+    else         begin wq2_rptr_d <= wq2_rptr; wptr_d <= wptr; end
   always_ff @(posedge rclk or negedge rrst_n)
-    if (!rrst_n) rq2_wptr_d <= '0; else rq2_wptr_d <= rq2_wptr;
+    if (!rrst_n) begin rq2_wptr_d <= '0; rptr_d <= '0; end
+    else         begin rq2_wptr_d <= rq2_wptr; rptr_d <= rptr; end
 
   // ---------------- Dominio de escritura ----------------
   A1_NO_WR_FULL: assert property (@(posedge wclk) disable iff (!wrst_n)
@@ -60,8 +63,8 @@ module async_fifo_sva #(
     else $error("[SVA A1] escritura con wfull avanzo el puntero");
 
   A3_WGRAY: assert property (@(posedge wclk) disable iff (!wrst_n)
-    (wptr != $past(wptr)) |-> onehot(wptr ^ $past(wptr)))
-    else $error("[SVA A3] wptr Gray cambio mas de un bit: %b -> %b", $past(wptr), wptr);
+    (wptr != wptr_d) |-> onehot(wptr ^ wptr_d))
+    else $error("[SVA A3] wptr Gray cambio mas de un bit: %b -> %b", wptr_d, wptr);
 
   A5_WFULL: assert property (@(posedge wclk) disable iff (!wrst_n)
     $past(wrst_n) |-> (wfull == (occ(wbin, g2b(wq2_rptr_d)) == DEPTH)))
@@ -89,8 +92,8 @@ module async_fifo_sva #(
     else $error("[SVA A2] lectura con rempty avanzo el puntero");
 
   A4_RGRAY: assert property (@(posedge rclk) disable iff (!rrst_n)
-    (rptr != $past(rptr)) |-> onehot(rptr ^ $past(rptr)))
-    else $error("[SVA A4] rptr Gray cambio mas de un bit: %b -> %b", $past(rptr), rptr);
+    (rptr != rptr_d) |-> onehot(rptr ^ rptr_d))
+    else $error("[SVA A4] rptr Gray cambio mas de un bit: %b -> %b", rptr_d, rptr);
 
   A6_REMPTY: assert property (@(posedge rclk) disable iff (!rrst_n)
     $past(rrst_n) |-> (rempty == (occ(g2b(rq2_wptr_d), rbin) == 0)))
