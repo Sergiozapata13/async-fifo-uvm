@@ -9,6 +9,10 @@ class wr_item extends uvm_sequence_item;
   rand int unsigned     idle;
   bit                   accepted;   // solo monitor
 
+  constraint c_data {
+    data dist { '0 :/ 3, {DATA_W{1'b1}} :/ 3, [1:{DATA_W{1'b1}} - 1] :/ 94 };
+  }
+
   constraint c_idle {
     idle dist { 0 := 60, [1:3] :/ 30, [4:10] :/ 10 };
   }

@@ -30,16 +30,20 @@ package fifo_pkg;
   `include "agents/rd_agent/rd_monitor.sv"
   `include "agents/rd_agent/rd_agent.sv"
 
+  // Scoreboard y cobertura
+  `include "env/fifo_scoreboard.sv"
+  `include "env/fifo_cov.sv"
+
   // Secuencias
   `include "seq/wr_seq_lib.sv"
   `include "seq/rd_seq_lib.sv"
 
   // Ambiente
-  `include "env/fifo_scoreboard.sv"
   `include "env/fifo_env.sv"
 
   // Tests
   `include "tests/fifo_base_test.sv"
   `include "tests/wr_fill_test.sv"
   `include "tests/fifo_traffic_tests.sv"
+  `include "tests/mid_reset_test.sv"
 endpackage

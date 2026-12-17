@@ -15,16 +15,36 @@ class fifo_scoreboard extends uvm_scoreboard;
   uvm_analysis_imp_wr #(wr_item, fifo_scoreboard) wr_imp;
   uvm_analysis_imp_rd #(rd_item, fifo_scoreboard) rd_imp;
 
+  virtual fifo_wr_if #(DATA_W) wr_vif;
   bit [DATA_W-1:0] model[$];
 
   int unsigned n_wr, n_rd, n_match, n_mismatch;
   int unsigned max_occ;
+  int unsigned n_resets, n_discarded;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
     wr_imp = new("wr_imp", this);
     rd_imp = new("rd_imp", this);
   endfunction
+
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    if (!uvm_config_db#(virtual fifo_wr_if #(DATA_W))::get(this, "", "wr_vif", wr_vif))
+      `uvm_fatal("SB", "no se encontro 'wr_vif' en config_db")
+  endfunction
+
+  // Reset de sistema: el contenido del FIFO se descarta
+  task run_phase(uvm_phase phase);
+    forever begin
+      @(negedge wr_vif.wrst_n);
+      n_resets++;
+      n_discarded += model.size();
+      if (model.size() > 0)
+        `uvm_info("SB", $sformatf("reset: se descartan %0d palabras", model.size()), UVM_MEDIUM)
+      model.delete();
+    end
+  endtask
 
   function void write_wr(wr_item t);
     if (!t.accepted) return;
@@ -58,7 +78,7 @@ class fifo_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SB", $sformatf("escrituras=%0d lecturas=%0d coinciden=%0d errores=%0d ocupacion_max=%0d residuo=%0d",
-              n_wr, n_rd, n_match, n_mismatch, max_occ, model.size()), UVM_LOW)
+    `uvm_info("SB", $sformatf("escrituras=%0d lecturas=%0d coinciden=%0d errores=%0d ocupacion_max=%0d residuo=%0d resets=%0d descartadas=%0d",
+              n_wr, n_rd, n_match, n_mismatch, max_occ, model.size(), n_resets, n_discarded), UVM_LOW)
   endfunction
 endclass

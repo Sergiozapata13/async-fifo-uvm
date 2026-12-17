@@ -2,6 +2,17 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-16 (noche, 3) — Reset a mitad de operación y cobertura funcional
+
+**Hecho**
+- `apply_reset()` en el test base: aserta ambos dominios a la vez, los libera sincronizados y verifica `wfull=0`, `rempty=1`.
+- Scoreboard: vacía el modelo en cada reset y cuenta palabras descartadas. `rd_drain_seq` ahora drena según el residuo del modelo, para no bloquearse cuando un reset descarta datos.
+- `mid_reset_test` (T10): reset con el FIFO parcial y lleno, con y sin tráfico reciente; vacío con tráfico; reset con tráfico activo en ambos lados; y tráfico limpio final para comprobar la recuperación.
+- `fifo_cov`: 4 covergroups (`cg_wr`, `cg_rd`, `cg_reset`, `cg_end`) con crosses y bins "pesimistas" de F7 (escritura bloqueada con DEPTH-1, lectura bloqueada con 1).
+- Regresión ampliada a 45 corridas (nuevas relaciones de reloj para cerrar `ratio x full`) y reporte HTML de cobertura combinada con `xcrg`.
+
+**Siguiente:** correr la regresión y revisar los huecos de cobertura.
+
 ## 2026-12-16 (cierre del día) — Matriz de bugs con la regresión UVM
 
 **Resultado (`bug_sweep.bat`, corridas que fallan de 27):** B1 27 · B2 27 · B3 23 · B4 24 · B5 24 · B6 24 · B7 27 · B8 27. **Los 8 bugs se detectan automáticamente.**

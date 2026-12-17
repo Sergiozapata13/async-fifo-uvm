@@ -25,21 +25,33 @@ set PASS=0
 set FAILN=0
 > resumen.txt echo test                 semilla  wclk_ps  rclk_ps  resultado
 
+if exist xsim.covdb rmdir /s /q xsim.covdb
+
 REM  test               wclk   rclk
 call :runseeds smoke_test       10000 13000
 call :runseeds wr_fill_test     10000 13000
 call :runseeds fill_drain_test  10000 10000
 call :runseeds fill_drain_test  5000  40000
+call :runseeds fill_drain_test  40000 5000
+call :runseeds fill_drain_test  13000 10000
 call :runseeds random_test      10000 10000
 call :runseeds random_test      10000 13000
+call :runseeds random_test      13000 10000
 call :runseeds random_test      5000  40000
 call :runseeds random_test      40000 5000
 call :runseeds random_test      10000 10300
+call :runseeds mid_reset_test   10000 10000
+call :runseeds mid_reset_test   10000 13000
+call :runseeds mid_reset_test   5000  40000
+
+REM Cobertura funcional combinada de todas las corridas (una base por corrida)
+call xcrg -dir xsim.covdb -report_dir cov_func -report_format html > xcrg_func.log 2>&1
 
 echo.
 type resumen.txt
 echo.
 echo == PASS: !PASS!   FAIL: !FAILN!   (logs en sim\out\xsim_regress) ==
+echo == Cobertura funcional combinada: sim\out\xsim_regress\cov_func\ (abrir el .html) ==
 popd
 exit /b 0
 
@@ -54,6 +66,7 @@ set LOG=%1_w%3_r%4_s%2.log
 >> xsim_args.txt echo -testplusarg WCLK_PS=%3
 >> xsim_args.txt echo -testplusarg RCLK_PS=%4
 >> xsim_args.txt echo -sv_seed %2
+>> xsim_args.txt echo -cov_db_name %1_w%3_r%4_s%2
 call xsim fifo_snap -R -f xsim_args.txt -log !LOG! > nul 2>&1
 set RES=FAIL
 findstr /C:"UVM_ERROR :    0" !LOG! > nul && findstr /C:"UVM_FATAL :    0" !LOG! > nul && set RES=PASS

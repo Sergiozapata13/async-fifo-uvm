@@ -14,8 +14,7 @@ class fifo_drain_base_test extends fifo_base_test;
   task run_traffic(wr_burst_seq wseq, bit rd_zero_idle);
     rd_drain_seq rseq;
     rseq           = rd_drain_seq::type_id::create("rseq");
-    rseq.wr_mon    = env.wr_agt.mon;
-    rseq.rd_mon    = env.rd_agt.mon;
+    rseq.sb        = env.sb;
     rseq.zero_idle = rd_zero_idle;
     fork
       begin

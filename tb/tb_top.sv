@@ -32,12 +32,16 @@ module tb_top;
     .rinc   (rd_if.rinc),    .rdata  (rd_if.rdata),   .rempty (rd_if.rempty)
   );
 
-  // Relojes (periodos en ps, por plusarg)
+  // Plusargs, config_db, relojes y run_test en un solo bloque (sin carreras de orden)
   initial begin
     unused = $value$plusargs("WCLK_PS=%d", wclk_ps);
     unused = $value$plusargs("RCLK_PS=%d", rclk_ps);
     `uvm_info("TB_TOP", $sformatf("wclk=%0d ps, rclk=%0d ps, DATA_W=%0d, DEPTH=%0d",
               wclk_ps, rclk_ps, DATA_W, DEPTH), UVM_LOW)
+    uvm_config_db#(virtual fifo_wr_if #(DATA_W))::set(null, "uvm_test_top", "wr_vif", wr_if);
+    uvm_config_db#(virtual fifo_rd_if #(DATA_W))::set(null, "uvm_test_top", "rd_vif", rd_if);
+    uvm_config_db#(int)::set(null, "*", "wclk_ps", wclk_ps);
+    uvm_config_db#(int)::set(null, "*", "rclk_ps", rclk_ps);
     fork
       forever #(wclk_ps * 1ps / 2) wclk = ~wclk;
       begin
@@ -45,6 +49,7 @@ module tb_top;
         forever #(rclk_ps * 1ps / 2) rclk = ~rclk;
       end
     join_none
+    run_test();
   end
 
   // Reset de sistema con flanco real; se libera sincronizado a cada reloj
@@ -60,10 +65,5 @@ module tb_top;
     @(negedge rclk) rd_if.rrst_n = 1'b1;
   end
 
-  initial begin
-    uvm_config_db#(virtual fifo_wr_if #(DATA_W))::set(null, "uvm_test_top", "wr_vif", wr_if);
-    uvm_config_db#(virtual fifo_rd_if #(DATA_W))::set(null, "uvm_test_top", "rd_vif", rd_if);
-    run_test();
-  end
 
 endmodule

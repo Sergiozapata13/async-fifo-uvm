@@ -28,13 +28,12 @@ class rd_burst_seq extends uvm_sequence #(rd_item);
 endclass
 
 // Lee hasta vaciar todo lo escrito: sigue mientras la escritura no haya
-// terminado (wr_done = 0) o queden palabras aceptadas sin leer.
-// Los intentos con rempty no cuentan como lecturas.
+// terminado (wr_done = 0) o el modelo del scoreboard tenga palabras.
+// Usa el residuo del modelo, asi un reset (que descarta datos) no la bloquea.
 class rd_drain_seq extends uvm_sequence #(rd_item);
   `uvm_object_utils(rd_drain_seq)
 
-  wr_monitor wr_mon;      // asignados por el test
-  rd_monitor rd_mon;
+  fifo_scoreboard sb;     // asignado por el test
   bit        wr_done;
   bit        zero_idle;
 
@@ -45,7 +44,7 @@ class rd_drain_seq extends uvm_sequence #(rd_item);
   task body();
     bit zi;
     zi = zero_idle;
-    while (!wr_done || rd_mon.n_accepted < wr_mon.n_accepted) begin
+    while (!wr_done || sb.residue() > 0) begin
       req = rd_item::type_id::create("req");
       start_item(req);
       if (!req.randomize() with { (zi == 1'b1) -> (idle == 0); })

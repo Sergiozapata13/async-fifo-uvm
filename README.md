@@ -34,7 +34,7 @@ rtl/
 | `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | Hello world de UVM 1.2 |
 | `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Humo + SVA |
 | `sim\xsim\uvm.bat [TEST] [SEED] [BUG_n]` / `run_xsim.sh uvm` | Vivado xsim 2025.2 | Un test UVM |
-| `sim\xsim\regress.bat [BUG_n]` | Vivado xsim 2025.2 | Regresión UVM: 27 corridas con resumen |
+| `sim\xsim\regress.bat [BUG_n]` | Vivado xsim 2025.2 | Regresión UVM: 45 corridas, resumen y cobertura funcional combinada (HTML) |
 | `sim\xsim\bug_sweep.bat` | Vivado xsim 2025.2 | Regresión con cada bug B1–B8: matriz de detección |
 
 ## Aserciones (`sva/`)
@@ -66,5 +66,6 @@ Las corridas que no fallan con B3–B6 son las de `wr_fill_test` (no lee) o trá
 - [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
 - [x] Interfaces y agente de escritura UVM (`wr_fill_test` PASS en xsim; con BUG_3 falla por SVA)
 - [x] Agente de lectura, modelo de referencia y scoreboard: regresión 27/27 PASS; BUG_6 detectado por el scoreboard en 24/27
-- [ ] Tests T1–T13, cobertura y regresión
+- [ ] `mid_reset_test` (T10) y cobertura funcional — escritos, pendientes de correr
+- [ ] Cierre de cobertura funcional al 100 % y cobertura de código
 - [ ] Corrida en Cadence Xcelium (EDA Playground)
