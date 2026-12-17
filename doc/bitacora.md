@@ -2,6 +2,12 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-16 (cierre) — Humo + SVA en Vivado xsim 2025.2
+
+**Resultado:** 5/5 corridas `[SMOKE] PASS` en xsim local, sin disparos de aserciones. Ocupación máxima 16/16 en 4 de 5 relaciones de reloj, más de 4 000 intentos de overflow y de underflow bloqueados en los casos 8:1 y 1:8.
+
+**Estado de la semana 1:** RTL, aserciones y entorno local (xsim + UVM 1.2) validados en tres simuladores: Icarus, Verilator y xsim.
+
 ## 2026-12-16 (noche) — Primera corrida en Vivado xsim 2025.2
 
 **Hecho**

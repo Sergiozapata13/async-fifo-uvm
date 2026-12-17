@@ -2,7 +2,7 @@
 
 FIFO asíncrono de doble reloj (punteros Gray + sincronizadores de 2 FF), diseñado desde cero y verificado con UVM 1.2, aserciones SVA y cobertura funcional y de código.
 
-> Estado: **semana 1 — RTL y aserciones SVA validados.** Siguiente: hello world de UVM en xsim y agente de escritura.
+> Estado: **semana 1 — RTL y aserciones SVA validados en Icarus, Verilator y Vivado xsim 2025.2.** Siguiente: agente de escritura UVM.
 
 ## DUT
 
@@ -60,7 +60,7 @@ rtl/
 ## Próximos pasos
 
 - [x] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
-- [ ] Hello world de UVM y humo con SVA en xsim
+- [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
 - [ ] Interfaces y agente de escritura UVM
 - [ ] Agente de lectura, modelo de referencia y scoreboard
 - [ ] Tests T1–T13, cobertura y regresión
