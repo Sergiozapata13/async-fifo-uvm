@@ -22,7 +22,7 @@ module tb_smoke;
   int wclk_ps = 10000, rclk_ps = 13000, n = 500, seed = 1;
   int wr_busy = 70, rd_busy = 70;
 
-  logic wclk = 0, rclk = 0, wrst_n = 0, rrst_n = 0;
+  logic wclk = 0, rclk = 0, wrst_n = 1, rrst_n = 1;
   logic winc = 0, rinc = 0;
   logic [DATA_W-1:0] wdata = '0;
   logic [DATA_W-1:0] rdata;
@@ -54,8 +54,9 @@ module tb_smoke;
     forever #(rclk_ps/2) rclk = ~rclk;
   end
 
-  // Reset de sistema
+  // Reset de sistema: flanco de bajada real para disparar el reset asincrono
   initial begin
+    #1 wrst_n = 0; rrst_n = 0;
     #(5*wclk_ps + 5*rclk_ps);
     @(negedge wclk) wrst_n = 1;
     @(negedge rclk) rrst_n = 1;

@@ -2,6 +2,28 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-16 (tarde) — Aserciones SVA
+
+**Hecho**
+- `sva/async_fifo_sva.sv`: 16 aserciones (A1–A12, con A5/A6 sobre ocupación y A11/A12 de latencia del sincronizador) y 6 cover properties, ligadas con `bind`.
+- Validadas con Verilator `--assert`: RTL limpio 15/15 PASS sin disparos.
+- Scripts para Vivado xsim 2025.2: hello world de UVM y humo con SVA (Windows `.bat` y Linux `.sh`).
+
+**Resultados**
+- B5 pasó de 5/15 a 15/15 detectado (A6).
+- B8, invisible para el testbench funcional, ahora se detecta 15/15 con A11/A12 (latencia estructural de 2 ciclos).
+- B6 no tiene aserción: es error de dato y le toca al scoreboard.
+
+**Aprendido**
+- A8R encontró un bug del testbench, no del RTL: el reset arrancaba en 0 sin flanco y el reset asíncrono nunca se disparaba. Corregido con un flanco real.
+- Con ese arreglo, B7 deja de aparecer en el humo: necesita un reset a mitad de operación (T10).
+- Verilator 5.020 no soporta `##` en secuencias; las cover properties quedan para xsim y Xcelium.
+- Un comentario que empieza con la palabra "Verilator" se interpreta como directiva.
+
+**Siguiente**
+- Correr `hello.bat` y `smoke_sva.bat` en xsim local.
+- Interfaces y agente de escritura UVM.
+
 ## 2026-12-16 — RTL y testbench de humo
 
 **Hecho**

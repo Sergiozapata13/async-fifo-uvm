@@ -1,0 +1,123 @@
+// async_fifo_sva.sv
+// Aserciones y cover properties del FIFO asincrono. Se conecta al DUT con bind
+// (ver bind_async_fifo.sv), sin tocar el RTL.
+//
+// IDs alineados con el plan de verificacion:
+//   A1  sin avance de wbin con winc && wfull            (F4)
+//   A2  sin avance de rbin con rinc && rempty           (F5)
+//   A3  wptr Gray: maximo un bit por ciclo              (F6)
+//   A4  rptr Gray: maximo un bit por ciclo              (F6)
+//   A5  wfull == ocupacion vista desde escritura = DEPTH (F2)
+//   A6  rempty == ocupacion vista desde lectura = 0      (F3)
+//   A7  ocupacion vista desde escritura <= DEPTH        (F2)
+//   A7R ocupacion vista desde lectura <= DEPTH          (F5)
+//   A8W/A8R estado de reset en cada dominio              (F10)
+//   A9  wfull y rempty sin X fuera de reset              (F11)
+//   A10 rdata sin X en una lectura aceptada              (F11)
+//   A11/A12 latencia del sincronizador = 2 ciclos        (estructural, B8)
+
+module async_fifo_sva #(
+  parameter int DATA_W = 8,
+  parameter int ADDR_W = 4
+) (
+  input logic              wclk, wrst_n, winc, wfull,
+  input logic              rclk, rrst_n, rinc, rempty,
+  input logic [DATA_W-1:0] rdata,
+  input logic [ADDR_W:0]   wptr, rptr, wbin, rbin, wq2_rptr, rq2_wptr
+);
+
+  localparam int DEPTH = 1 << ADDR_W;
+
+  function automatic logic [ADDR_W:0] g2b(input logic [ADDR_W:0] g);
+    logic [ADDR_W:0] b;
+    b[ADDR_W] = g[ADDR_W];
+    for (int i = ADDR_W - 1; i >= 0; i--) b[i] = b[i+1] ^ g[i];
+    return b;
+  endfunction
+
+  function automatic bit onehot(input logic [ADDR_W:0] x);
+    return (x != 0) && ((x & (x - 1'b1)) == 0);
+  endfunction
+
+  // Ocupacion vista desde cada dominio (modulo 2^(ADDR_W+1)).
+  // Los flags registrados se calcularon con el valor sincronizado del ciclo
+  // anterior, por eso A5/A6 usan $past.
+  function automatic logic [ADDR_W:0] occ(input logic [ADDR_W:0] head, input logic [ADDR_W:0] tail);
+    return head - tail;
+  endfunction
+
+  // ---------------- Dominio de escritura ----------------
+  A1_NO_WR_FULL: assert property (@(posedge wclk) disable iff (!wrst_n)
+    (winc && wfull) |=> (wbin == $past(wbin)))
+    else $error("[SVA A1] escritura con wfull avanzo el puntero");
+
+  A3_WGRAY: assert property (@(posedge wclk) disable iff (!wrst_n)
+    (wptr != $past(wptr)) |-> onehot(wptr ^ $past(wptr)))
+    else $error("[SVA A3] wptr Gray cambio mas de un bit: %b -> %b", $past(wptr), wptr);
+
+  A5_WFULL: assert property (@(posedge wclk) disable iff (!wrst_n)
+    $past(wrst_n) |-> (wfull == (occ(wbin, g2b($past(wq2_rptr))) == DEPTH)))
+    else $error("[SVA A5] wfull=%b no coincide con la ocupacion", wfull);
+
+  A7_OCC_W: assert property (@(posedge wclk) disable iff (!wrst_n)
+    occ(wbin, g2b(wq2_rptr)) <= DEPTH)
+    else $error("[SVA A7] ocupacion vista desde escritura %0d > DEPTH", occ(wbin, g2b(wq2_rptr)));
+
+  A8W_RESET: assert property (@(posedge wclk)
+    !wrst_n |-> (wbin == 0 && wptr == 0 && wq2_rptr == 0 && !wfull))
+    else $error("[SVA A8W] estado de reset incorrecto en el dominio de escritura");
+
+  A9_WFULL_KNOWN: assert property (@(posedge wclk) disable iff (!wrst_n)
+    !$isunknown(wfull))
+    else $error("[SVA A9] wfull es X");
+
+  A11_SYNC_R2W: assert property (@(posedge wclk) disable iff (!wrst_n)
+    $past(wrst_n, 2) |-> (wq2_rptr == $past(rptr, 2)))
+    else $error("[SVA A11] el sincronizador r2w no tiene latencia de 2 ciclos");
+
+  // ---------------- Dominio de lectura ----------------
+  A2_NO_RD_EMPTY: assert property (@(posedge rclk) disable iff (!rrst_n)
+    (rinc && rempty) |=> (rbin == $past(rbin)))
+    else $error("[SVA A2] lectura con rempty avanzo el puntero");
+
+  A4_RGRAY: assert property (@(posedge rclk) disable iff (!rrst_n)
+    (rptr != $past(rptr)) |-> onehot(rptr ^ $past(rptr)))
+    else $error("[SVA A4] rptr Gray cambio mas de un bit: %b -> %b", $past(rptr), rptr);
+
+  A6_REMPTY: assert property (@(posedge rclk) disable iff (!rrst_n)
+    $past(rrst_n) |-> (rempty == (occ(g2b($past(rq2_wptr)), rbin) == 0)))
+    else $error("[SVA A6] rempty=%b no coincide con la ocupacion", rempty);
+
+  A7R_OCC_R: assert property (@(posedge rclk) disable iff (!rrst_n)
+    occ(g2b(rq2_wptr), rbin) <= DEPTH)
+    else $error("[SVA A7R] ocupacion vista desde lectura invalida (underflow)");
+
+  A8R_RESET: assert property (@(posedge rclk)
+    !rrst_n |-> (rbin == 0 && rptr == 0 && rq2_wptr == 0 && rempty))
+    else $error("[SVA A8R] estado de reset incorrecto en el dominio de lectura");
+
+  A9_REMPTY_KNOWN: assert property (@(posedge rclk) disable iff (!rrst_n)
+    !$isunknown(rempty))
+    else $error("[SVA A9] rempty es X");
+
+  A10_RDATA_KNOWN: assert property (@(posedge rclk) disable iff (!rrst_n)
+    (rinc && !rempty) |-> !$isunknown(rdata))
+    else $error("[SVA A10] rdata con X en una lectura aceptada");
+
+  A12_SYNC_W2R: assert property (@(posedge rclk) disable iff (!rrst_n)
+    $past(rrst_n, 2) |-> (rq2_wptr == $past(wptr, 2)))
+    else $error("[SVA A12] el sincronizador w2r no tiene latencia de 2 ciclos");
+
+  // ---------------- Cover properties ----------------
+  // Las covers usan ## en secuencias (no soportado por Verilator 5.020); corren en xsim/Xcelium.
+`ifndef VERILATOR
+  C1_WFULL_CYCLE:  cover property (@(posedge wclk) disable iff (!wrst_n) $rose(wfull) ##[1:$] $fell(wfull));
+  C2_REMPTY_CYCLE: cover property (@(posedge rclk) disable iff (!rrst_n) $fell(rempty) ##[1:$] $rose(rempty));
+  C3_WR_NEAR_FULL: cover property (@(posedge wclk) disable iff (!wrst_n)
+                                   winc && !wfull && occ(wbin, g2b(wq2_rptr)) == DEPTH - 1);
+  C4_WPTR_WRAP:    cover property (@(posedge wclk) disable iff (!wrst_n) $changed(wptr[ADDR_W]));
+  C4_RPTR_WRAP:    cover property (@(posedge rclk) disable iff (!rrst_n) $changed(rptr[ADDR_W]));
+  C5_RESET_FULL:   cover property (@(posedge wclk) wfull ##1 !wrst_n);
+`endif
+
+endmodule

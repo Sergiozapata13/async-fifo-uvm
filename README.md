@@ -2,7 +2,7 @@
 
 FIFO asíncrono de doble reloj (punteros Gray + sincronizadores de 2 FF), diseñado desde cero y verificado con UVM 1.2, aserciones SVA y cobertura funcional y de código.
 
-> Estado: **semana 1 — RTL listo y validado con testbench de humo.** El ambiente UVM está en construcción.
+> Estado: **semana 1 — RTL y aserciones SVA validados.** Siguiente: hello world de UVM en xsim y agente de escritura.
 
 ## DUT
 
@@ -25,14 +25,18 @@ rtl/
 └── rptr_empty.sv   puntero de lectura y rempty
 ```
 
-## Correr el humo
+## Correr
 
-Requiere Icarus Verilog 12+ y Verilator 5+.
+| Script | Herramienta | Qué hace |
+| --- | --- | --- |
+| `./sim/smoke.sh [BUG_n]` | Verilator (lint) + Icarus | Lint y 15 corridas de humo |
+| `./sim/sva_check.sh [BUG_n\|SYNC1]` | Verilator `--assert` | Humo con las aserciones SVA ligadas por `bind` |
+| `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | Hello world de UVM 1.2 |
+| `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Humo + SVA + cover properties |
 
-```bash
-./sim/smoke.sh          # lint + 15 corridas (5 relaciones de reloj x 3 semillas)
-./sim/smoke.sh BUG_6    # mismo flujo con un bug inyectado
-```
+## Aserciones (`sva/`)
+
+16 aserciones y 6 cover properties en `async_fifo_sva.sv`, conectadas con `bind` sin tocar el RTL: protección de overflow y underflow, punteros Gray de un bit, flags contra ocupación, estado de reset, ausencia de X y latencia del sincronizador.
 
 ## Resultados preliminares (testbench de humo, sin UVM)
 
@@ -40,22 +44,23 @@ Requiere Icarus Verilog 12+ y Verilator 5+.
 | --- | --- |
 | RTL limpio, 5 relaciones de reloj (1:1 a 8:1 y 1:8), 3 semillas | 15/15 PASS, ocupación máxima 16/16 |
 
-| Bug inyectado | Corridas que fallan (de 15) |
-| --- | --- |
-| B1 conversión Gray errónea | 15 |
-| B2 comparación de lleno sin invertir MSB | 15 |
-| B3 escritura con lleno | 12 |
-| B4 lectura con vacío | 15 |
-| B5 rempty con puntero actual | 5 |
-| B6 dirección de lectura + 1 | 15 |
-| B7 reset incompleto del sincronizador | 14 |
-| B8 sincronizador de 1 etapa | 0 (esperado: la simulación RTL no modela metaestabilidad) |
+| Bug inyectado | Humo sin SVA (fallan de 15) | Humo + SVA (fallan de 15) | Aserciones que lo detectan |
+| --- | --- | --- | --- |
+| B1 conversión Gray errónea | 15 | 15 | A3, A5, A7, A7R |
+| B2 comparación de lleno sin invertir MSB | 15 | 15 | A5, A7, A7R |
+| B3 escritura con lleno | 12 | 12 | A1, A7, A7R |
+| B4 lectura con vacío | 15 | 15 | A2, A7, A7R |
+| B5 rempty con puntero actual | 5 | **15** | A6 |
+| B6 dirección de lectura + 1 | 15 | 15 | ninguna (error de dato: scoreboard) |
+| B7 reset incompleto del sincronizador | 14* | 0 | pendiente: `mid_reset_test` + A8 |
+| B8 sincronizador de 1 etapa | 0 | **15** | A11, A12 (latencia estructural) |
 
-B5 y B7 son los objetivos de los tests dirigidos del ambiente UVM (`boundary_test`, `mid_reset_test`).
+\* Con el reset inicial corregido (flanco real), B7 solo se manifiesta con un reset a mitad de operación. B3 no falla en las 3 corridas donde la lectura es más rápida y el FIFO nunca se llena.
 
 ## Próximos pasos
 
-- [ ] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
+- [x] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
+- [ ] Hello world de UVM y humo con SVA en xsim
 - [ ] Interfaces y agente de escritura UVM
 - [ ] Agente de lectura, modelo de referencia y scoreboard
 - [ ] Tests T1–T13, cobertura y regresión
