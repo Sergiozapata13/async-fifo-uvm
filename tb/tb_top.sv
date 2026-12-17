@@ -18,7 +18,14 @@ module tb_top;
   fifo_wr_if #(DATA_W) wr_if (wclk);
   fifo_rd_if #(DATA_W) rd_if (rclk);
 
-  async_fifo #(.DATA_W(DATA_W), .ADDR_W(ADDR_W)) dut (
+  // BUG_8: sincronizador de 1 etapa (se inyecta por parametro, no por macro de RTL)
+`ifdef BUG_8
+  localparam int SYNC_STAGES = 1;
+`else
+  localparam int SYNC_STAGES = 2;
+`endif
+
+  async_fifo #(.DATA_W(DATA_W), .ADDR_W(ADDR_W), .SYNC_STAGES(SYNC_STAGES)) dut (
     .wclk   (wclk),          .wrst_n (wr_if.wrst_n),
     .winc   (wr_if.winc),    .wdata  (wr_if.wdata),   .wfull  (wr_if.wfull),
     .rclk   (rclk),          .rrst_n (rd_if.rrst_n),

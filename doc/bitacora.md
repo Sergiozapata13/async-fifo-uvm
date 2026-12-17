@@ -11,7 +11,10 @@ Registro de avances del FIFO asíncrono con verificación UVM. La entrada más r
 - Tests: `smoke_test` (T1), `fill_drain_test` (T2: 4 rondas de llenado con overflow y vaciado con underflow), `random_test` (T5).
 - `sim\xsim\regress.bat`: 27 corridas (5 tests, 3 semillas, 5 relaciones de reloj) con resumen PASS/FAIL.
 
-**Siguiente:** correr la regresión en xsim, limpia y con BUG_6 (el bug de dato que ninguna aserción detecta).
+**Resultado en xsim 2025.2 (a la primera)**
+- Regresión limpia: **27/27 PASS**. En `smoke_test`, 20/20 palabras comparadas, residuo 0.
+- Regresión con BUG_6: **24/27 FAIL**. Lo detecta el scoreboard en todos los tests que leen; las 3 corridas que pasan son `wr_fill_test`, que no lee. Ninguna aserción ve este bug: las capas se complementan (SVA para control, scoreboard para datos).
+- Agregados `BUG_8` como macro en `tb_top` (sincronizador de 1 etapa) y `bug_sweep.bat` para la matriz completa.
 
 ## 2026-12-16 (noche) — Agente de escritura UVM
 
