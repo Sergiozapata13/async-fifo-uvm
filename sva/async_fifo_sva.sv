@@ -41,10 +41,18 @@ module async_fifo_sva #(
 
   // Ocupacion vista desde cada dominio (modulo 2^(ADDR_W+1)).
   // Los flags registrados se calcularon con el valor sincronizado del ciclo
-  // anterior, por eso A5/A6 usan $past.
+  // anterior, por eso A5/A6 usan wq2_rptr_d / rq2_wptr_d.
   function automatic logic [ADDR_W:0] occ(input logic [ADDR_W:0] head, input logic [ADDR_W:0] tail);
     return head - tail;
   endfunction
+
+  // Valor sincronizado del ciclo anterior. Equivale a $past(), pero explicito:
+  // xsim 2025.2 no infiere el reloj de $past dentro de una llamada a funcion.
+  logic [ADDR_W:0] wq2_rptr_d, rq2_wptr_d;
+  always_ff @(posedge wclk or negedge wrst_n)
+    if (!wrst_n) wq2_rptr_d <= '0; else wq2_rptr_d <= wq2_rptr;
+  always_ff @(posedge rclk or negedge rrst_n)
+    if (!rrst_n) rq2_wptr_d <= '0; else rq2_wptr_d <= rq2_wptr;
 
   // ---------------- Dominio de escritura ----------------
   A1_NO_WR_FULL: assert property (@(posedge wclk) disable iff (!wrst_n)
@@ -56,7 +64,7 @@ module async_fifo_sva #(
     else $error("[SVA A3] wptr Gray cambio mas de un bit: %b -> %b", $past(wptr), wptr);
 
   A5_WFULL: assert property (@(posedge wclk) disable iff (!wrst_n)
-    $past(wrst_n) |-> (wfull == (occ(wbin, g2b($past(wq2_rptr))) == DEPTH)))
+    $past(wrst_n) |-> (wfull == (occ(wbin, g2b(wq2_rptr_d)) == DEPTH)))
     else $error("[SVA A5] wfull=%b no coincide con la ocupacion", wfull);
 
   A7_OCC_W: assert property (@(posedge wclk) disable iff (!wrst_n)
@@ -85,7 +93,7 @@ module async_fifo_sva #(
     else $error("[SVA A4] rptr Gray cambio mas de un bit: %b -> %b", $past(rptr), rptr);
 
   A6_REMPTY: assert property (@(posedge rclk) disable iff (!rrst_n)
-    $past(rrst_n) |-> (rempty == (occ(g2b($past(rq2_wptr)), rbin) == 0)))
+    $past(rrst_n) |-> (rempty == (occ(g2b(rq2_wptr_d), rbin) == 0)))
     else $error("[SVA A6] rempty=%b no coincide con la ocupacion", rempty);
 
   A7R_OCC_R: assert property (@(posedge rclk) disable iff (!rrst_n)
@@ -109,8 +117,10 @@ module async_fifo_sva #(
     else $error("[SVA A12] el sincronizador w2r no tiene latencia de 2 ciclos");
 
   // ---------------- Cover properties ----------------
-  // Las covers usan ## en secuencias (no soportado por Verilator 5.020); corren en xsim/Xcelium.
+  // No soportadas por Verilator 5.020 (## en secuencias) ni por xsim 2025.2
+  // (cover property). Corren en Xcelium; en xsim las cubren los covergroups UVM.
 `ifndef VERILATOR
+`ifndef XILINX_SIMULATOR
   C1_WFULL_CYCLE:  cover property (@(posedge wclk) disable iff (!wrst_n) $rose(wfull) ##[1:$] $fell(wfull));
   C2_REMPTY_CYCLE: cover property (@(posedge rclk) disable iff (!rrst_n) $fell(rempty) ##[1:$] $rose(rempty));
   C3_WR_NEAR_FULL: cover property (@(posedge wclk) disable iff (!wrst_n)
@@ -118,6 +128,7 @@ module async_fifo_sva #(
   C4_WPTR_WRAP:    cover property (@(posedge wclk) disable iff (!wrst_n) $changed(wptr[ADDR_W]));
   C4_RPTR_WRAP:    cover property (@(posedge rclk) disable iff (!rrst_n) $changed(rptr[ADDR_W]));
   C5_RESET_FULL:   cover property (@(posedge wclk) wfull ##1 !wrst_n);
+`endif
 `endif
 
 endmodule
