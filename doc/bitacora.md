@@ -2,6 +2,16 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-16 (cierre del día) — Matriz de bugs con la regresión UVM
+
+**Resultado (`bug_sweep.bat`, corridas que fallan de 27):** B1 27 · B2 27 · B3 23 · B4 24 · B5 24 · B6 24 · B7 27 · B8 27. **Los 8 bugs se detectan automáticamente.**
+
+**Aprendido**
+- B7 no aparecía en Verilator (2 estados: lo no inicializado vale 0) y sí en xsim (4 estados: la etapa del sincronizador sin reset queda en X y A8 falla durante el reset). La simulación de 4 estados es parte de la verificación de reset.
+- Las corridas que no fallan con B3–B6 son las que no ejercitan el bug (`wr_fill_test` no lee; con lectura 8× más rápida el FIFO nunca se llena). La cobertura funcional debe demostrar que cada caso se ejercitó.
+
+**Siguiente:** `mid_reset_test` (T10) y covergroups.
+
 ## 2026-12-16 (noche, 2) — Agente de lectura, scoreboard y tests con tráfico
 
 **Hecho**

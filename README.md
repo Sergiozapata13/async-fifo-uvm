@@ -41,24 +41,24 @@ rtl/
 
 15 aserciones y 6 cover properties en `async_fifo_sva.sv`, conectadas con `bind` sin tocar el RTL. En el flujo UVM (`+define+ASYNC_FIFO_UVM`) cada fallo se reporta como `UVM_ERROR` y hace fallar el test. Cubren: protección de overflow y underflow, punteros Gray de un bit, flags contra ocupación, estado de reset, ausencia de X y latencia del sincronizador.
 
-## Resultados preliminares (testbench de humo, sin UVM)
+## Resultados
 
 | Configuración | Resultado |
 | --- | --- |
 | RTL limpio, 5 relaciones de reloj (1:1 a 8:1 y 1:8), 3 semillas | 15/15 PASS, ocupación máxima 16/16 |
 
-| Bug inyectado | Humo sin SVA (fallan de 15) | Humo + SVA (fallan de 15) | Aserciones que lo detectan |
-| --- | --- | --- | --- |
-| B1 conversión Gray errónea | 15 | 15 | A3, A5, A7, A7R |
-| B2 comparación de lleno sin invertir MSB | 15 | 15 | A5, A7, A7R |
-| B3 escritura con lleno | 12 | 12 | A1, A7, A7R |
-| B4 lectura con vacío | 15 | 15 | A2, A7, A7R |
-| B5 rempty con puntero actual | 5 | **15** | A6 |
-| B6 dirección de lectura + 1 | 15 | 15 | ninguna (error de dato: scoreboard) |
-| B7 reset incompleto del sincronizador | 14* | 0 | pendiente: `mid_reset_test` + A8 |
-| B8 sincronizador de 1 etapa | 0 | **15** | A11, A12 (latencia estructural) |
+| Bug inyectado | Humo sin SVA (de 15) | Humo + SVA (de 15) | **Regresión UVM (de 27)** | Quién lo detecta |
+| --- | --- | --- | --- | --- |
+| B1 conversión Gray errónea | 15 | 15 | **27** | A3, A5, A7, A7R + scoreboard |
+| B2 comparación de lleno sin invertir MSB | 15 | 15 | **27** | A5, A7, A7R + scoreboard |
+| B3 escritura con lleno | 12 | 12 | **23** | A1, A7 + scoreboard (solo si el FIFO llega a llenarse) |
+| B4 lectura con vacío | 15 | 15 | **24** | A2, A7R + scoreboard |
+| B5 rempty con puntero actual | 5 | 15 | **24** | A6 |
+| B6 dirección de lectura + 1 | 15 | 15 | **24** | solo el scoreboard (error de dato) |
+| B7 reset incompleto del sincronizador | 14 | 0 | **27** | A8 (simulación de 4 estados: la etapa sin reset queda en X) |
+| B8 sincronizador de 1 etapa | 0 | 15 | **27** | A11, A12 (latencia estructural) |
 
-\* Con el reset inicial corregido (flanco real), B7 solo se manifiesta con un reset a mitad de operación. B3 no falla en las 3 corridas donde la lectura es más rápida y el FIFO nunca se llena.
+Las corridas que no fallan con B3–B6 son las de `wr_fill_test` (no lee) o tráfico donde el FIFO nunca se llena: son casos donde el bug no se ejercita. **Los 8 bugs se detectan automáticamente.**
 
 ## Próximos pasos
 
