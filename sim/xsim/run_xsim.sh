@@ -27,5 +27,17 @@ case "${1:-}" in
         | grep -E "\[SMOKE\]|\[SVA" || true
     done
     ;;
-  *) echo "uso: $0 hello | smoke [BUG_n]"; exit 1 ;;
+  uvm)
+    TEST=${2:-wr_fill_test}; SEED=${3:-1}; DEF=""; [ $# -ge 4 ] && DEF="-d $4"
+    mkdir -p sim/out/xsim_uvm && cd sim/out/xsim_uvm
+    xvlog -sv -L uvm -d ASYNC_FIFO_UVM $DEF -i "$ROOT/tb" \
+      "$ROOT"/rtl/{sync_2ff,fifo_mem,wptr_full,rptr_empty,async_fifo}.sv \
+      "$ROOT"/sva/async_fifo_sva.sv "$ROOT"/sva/bind_async_fifo.sv \
+      "$ROOT"/tb/if/fifo_wr_if.sv "$ROOT"/tb/if/fifo_rd_if.sv \
+      "$ROOT"/tb/fifo_pkg.sv "$ROOT"/tb/tb_top.sv
+    xelab tb_top -L uvm -s fifo_snap --timescale 1ns/1ps
+    xsim fifo_snap -R -testplusarg UVM_TESTNAME=$TEST -testplusarg UVM_NO_RELNOTES \
+      -sv_seed $SEED -log ${TEST}_s${SEED}.log
+    ;;
+  *) echo "uso: $0 hello | smoke [BUG_n] | uvm [TEST] [SEED] [BUG_n]"; exit 1 ;;
 esac

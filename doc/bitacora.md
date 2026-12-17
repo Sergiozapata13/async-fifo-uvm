@@ -2,6 +2,17 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-16 (noche) — Agente de escritura UVM
+
+**Hecho**
+- Interfaces `fifo_wr_if` y `fifo_rd_if` con clocking blocks separados para driver y monitor.
+- Agente de escritura: `wr_item`, `wr_driver` (no mira `wfull`, para poder probar overflow), `wr_monitor` (marca cada intento como aceptado u overflow), `wr_agent`.
+- `wr_burst_seq`, `fifo_env`, `fifo_base_test` (corta tras 20 errores, imprime TEST PASSED/FAILED) y `wr_fill_test`.
+- Aserciones conectadas al reporte de UVM con la macro `SVA_ERR`: con `+define+ASYNC_FIFO_UVM` cada fallo es un `UVM_ERROR`. Esto cierra el pendiente del veredicto.
+- `sim\xsim\uvm.bat` para correr cualquier test con semilla y bug opcional.
+
+**Siguiente:** correr `wr_fill_test` en xsim; luego agente de lectura, modelo de referencia y scoreboard.
+
 ## 2026-12-16 (cierre) — Humo + SVA en Vivado xsim 2025.2
 
 **Resultado:** 5/5 corridas `[SMOKE] PASS` en xsim local, sin disparos de aserciones. Ocupación máxima 16/16 en 4 de 5 relaciones de reloj, más de 4 000 intentos de overflow y de underflow bloqueados en los casos 8:1 y 1:8.

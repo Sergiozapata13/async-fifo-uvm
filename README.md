@@ -32,11 +32,12 @@ rtl/
 | `./sim/smoke.sh [BUG_n]` | Verilator (lint) + Icarus | Lint y 15 corridas de humo |
 | `./sim/sva_check.sh [BUG_n\|SYNC1]` | Verilator `--assert` | Humo con las aserciones SVA ligadas por `bind` |
 | `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | Hello world de UVM 1.2 |
-| `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Humo + SVA + cover properties |
+| `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Humo + SVA |
+| `sim\xsim\uvm.bat [TEST] [SEED] [BUG_n]` / `run_xsim.sh uvm` | Vivado xsim 2025.2 | Test UVM |
 
 ## Aserciones (`sva/`)
 
-16 aserciones y 6 cover properties en `async_fifo_sva.sv`, conectadas con `bind` sin tocar el RTL: protección de overflow y underflow, punteros Gray de un bit, flags contra ocupación, estado de reset, ausencia de X y latencia del sincronizador.
+15 aserciones y 6 cover properties en `async_fifo_sva.sv`, conectadas con `bind` sin tocar el RTL. En el flujo UVM (`+define+ASYNC_FIFO_UVM`) cada fallo se reporta como `UVM_ERROR` y hace fallar el test. Cubren: protección de overflow y underflow, punteros Gray de un bit, flags contra ocupación, estado de reset, ausencia de X y latencia del sincronizador.
 
 ## Resultados preliminares (testbench de humo, sin UVM)
 
@@ -61,7 +62,7 @@ rtl/
 
 - [x] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
 - [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
-- [ ] Interfaces y agente de escritura UVM
+- [ ] Interfaces y agente de escritura UVM (`wr_fill_test`) — escrito, pendiente de correr en xsim
 - [ ] Agente de lectura, modelo de referencia y scoreboard
 - [ ] Tests T1–T13, cobertura y regresión
 - [ ] Corrida en Cadence Xcelium (EDA Playground)

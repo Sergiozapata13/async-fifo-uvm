@@ -16,6 +16,14 @@
 //   A10 rdata sin X en una lectura aceptada              (F11)
 //   A11/A12 latencia del sincronizador = 2 ciclos        (estructural, B8)
 
+// Reporte de errores: con +define+ASYNC_FIFO_UVM los fallos van al reporte de
+// UVM (UVM_ERROR) y hacen fallar el test; sin el, usan $error (flujo de humo).
+`ifdef ASYNC_FIFO_UVM
+  `define SVA_ERR(ID, MSG) uvm_pkg::uvm_report_error({"SVA_", ID}, MSG, uvm_pkg::UVM_NONE, `__FILE__, `__LINE__)
+`else
+  `define SVA_ERR(ID, MSG) $error("[SVA %s] %s", ID, MSG)
+`endif
+
 module async_fifo_sva #(
   parameter int DATA_W = 8,
   parameter int ADDR_W = 4
@@ -60,64 +68,64 @@ module async_fifo_sva #(
   // ---------------- Dominio de escritura ----------------
   A1_NO_WR_FULL: assert property (@(posedge wclk) disable iff (!wrst_n)
     (winc && wfull) |=> (wbin == $past(wbin)))
-    else $error("[SVA A1] escritura con wfull avanzo el puntero");
+    else `SVA_ERR("A1", "escritura con wfull avanzo el puntero");
 
   A3_WGRAY: assert property (@(posedge wclk) disable iff (!wrst_n)
     (wptr != wptr_d) |-> onehot(wptr ^ wptr_d))
-    else $error("[SVA A3] wptr Gray cambio mas de un bit: %b -> %b", wptr_d, wptr);
+    else `SVA_ERR("A3", $sformatf("wptr Gray cambio mas de un bit: %b -> %b", wptr_d, wptr));
 
   A5_WFULL: assert property (@(posedge wclk) disable iff (!wrst_n)
     $past(wrst_n) |-> (wfull == (occ(wbin, g2b(wq2_rptr_d)) == DEPTH)))
-    else $error("[SVA A5] wfull=%b no coincide con la ocupacion", wfull);
+    else `SVA_ERR("A5", $sformatf("wfull=%b no coincide con la ocupacion", wfull));
 
   A7_OCC_W: assert property (@(posedge wclk) disable iff (!wrst_n)
     occ(wbin, g2b(wq2_rptr)) <= DEPTH)
-    else $error("[SVA A7] ocupacion vista desde escritura %0d > DEPTH", occ(wbin, g2b(wq2_rptr)));
+    else `SVA_ERR("A7", $sformatf("ocupacion vista desde escritura %0d > DEPTH", occ(wbin, g2b(wq2_rptr))));
 
   A8W_RESET: assert property (@(posedge wclk)
     !wrst_n |-> (wbin == 0 && wptr == 0 && wq2_rptr == 0 && !wfull))
-    else $error("[SVA A8W] estado de reset incorrecto en el dominio de escritura");
+    else `SVA_ERR("A8W", "estado de reset incorrecto en el dominio de escritura");
 
   A9_WFULL_KNOWN: assert property (@(posedge wclk) disable iff (!wrst_n)
     !$isunknown(wfull))
-    else $error("[SVA A9] wfull es X");
+    else `SVA_ERR("A9", "wfull es X");
 
   A11_SYNC_R2W: assert property (@(posedge wclk) disable iff (!wrst_n)
     $past(wrst_n, 2) |-> (wq2_rptr == $past(rptr, 2)))
-    else $error("[SVA A11] el sincronizador r2w no tiene latencia de 2 ciclos");
+    else `SVA_ERR("A11", "el sincronizador r2w no tiene latencia de 2 ciclos");
 
   // ---------------- Dominio de lectura ----------------
   A2_NO_RD_EMPTY: assert property (@(posedge rclk) disable iff (!rrst_n)
     (rinc && rempty) |=> (rbin == $past(rbin)))
-    else $error("[SVA A2] lectura con rempty avanzo el puntero");
+    else `SVA_ERR("A2", "lectura con rempty avanzo el puntero");
 
   A4_RGRAY: assert property (@(posedge rclk) disable iff (!rrst_n)
     (rptr != rptr_d) |-> onehot(rptr ^ rptr_d))
-    else $error("[SVA A4] rptr Gray cambio mas de un bit: %b -> %b", rptr_d, rptr);
+    else `SVA_ERR("A4", $sformatf("rptr Gray cambio mas de un bit: %b -> %b", rptr_d, rptr));
 
   A6_REMPTY: assert property (@(posedge rclk) disable iff (!rrst_n)
     $past(rrst_n) |-> (rempty == (occ(g2b(rq2_wptr_d), rbin) == 0)))
-    else $error("[SVA A6] rempty=%b no coincide con la ocupacion", rempty);
+    else `SVA_ERR("A6", $sformatf("rempty=%b no coincide con la ocupacion", rempty));
 
   A7R_OCC_R: assert property (@(posedge rclk) disable iff (!rrst_n)
     occ(g2b(rq2_wptr), rbin) <= DEPTH)
-    else $error("[SVA A7R] ocupacion vista desde lectura invalida (underflow)");
+    else `SVA_ERR("A7R", "ocupacion vista desde lectura invalida (underflow)");
 
   A8R_RESET: assert property (@(posedge rclk)
     !rrst_n |-> (rbin == 0 && rptr == 0 && rq2_wptr == 0 && rempty))
-    else $error("[SVA A8R] estado de reset incorrecto en el dominio de lectura");
+    else `SVA_ERR("A8R", "estado de reset incorrecto en el dominio de lectura");
 
   A9_REMPTY_KNOWN: assert property (@(posedge rclk) disable iff (!rrst_n)
     !$isunknown(rempty))
-    else $error("[SVA A9] rempty es X");
+    else `SVA_ERR("A9", "rempty es X");
 
   A10_RDATA_KNOWN: assert property (@(posedge rclk) disable iff (!rrst_n)
     (rinc && !rempty) |-> !$isunknown(rdata))
-    else $error("[SVA A10] rdata con X en una lectura aceptada");
+    else `SVA_ERR("A10", "rdata con X en una lectura aceptada");
 
   A12_SYNC_W2R: assert property (@(posedge rclk) disable iff (!rrst_n)
     $past(rrst_n, 2) |-> (rq2_wptr == $past(wptr, 2)))
-    else $error("[SVA A12] el sincronizador w2r no tiene latencia de 2 ciclos");
+    else `SVA_ERR("A12", "el sincronizador w2r no tiene latencia de 2 ciclos");
 
   // ---------------- Cover properties ----------------
   // No soportadas por Verilator 5.020 (## en secuencias) ni por xsim 2025.2
