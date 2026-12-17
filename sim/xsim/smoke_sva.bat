@@ -24,7 +24,11 @@ exit /b 0
 
 :run
 echo ---- wclk=%1 ps  rclk=%2 ps ----
-call xsim smoke_snap -R -testplusarg WCLK_PS=%1 -testplusarg RCLK_PS=%2 -testplusarg N=600 | findstr /C:"[SMOKE]" /C:"[SVA"
+REM cmd parte los argumentos en '=', asi que las opciones van en un archivo (-f)
+> xsim_args.txt echo -testplusarg WCLK_PS=%1
+>> xsim_args.txt echo -testplusarg RCLK_PS=%2
+>> xsim_args.txt echo -testplusarg N=600
+call xsim smoke_snap -R -f xsim_args.txt | findstr /C:"[SMOKE]" /C:"[SVA"
 exit /b 0
 
 :fail
