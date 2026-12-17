@@ -14,7 +14,10 @@ Registro de avances del FIFO asíncrono con verificación UVM. La entrada más r
 **Resultado en xsim 2025.2 (a la primera)**
 - `mid_reset_test`: PASS. 7 resets, 64 palabras descartadas (8, 8, 16, 16, 0 y 16 según el estado), recuperación limpia con 82/82 lecturas comparadas y residuo 0; ninguna aserción disparada durante los resets asíncronos con tráfico.
 - Regresión ampliada: **45/45 PASS** (6 tests, 3 semillas, 6 relaciones de reloj).
-- Pendiente: revisar el reporte combinado de cobertura de `xcrg`.
+- **Cobertura funcional combinada: 100 %** en los 4 covergroups; `xcrg` combinó las 45 bases (`doc/img/cov_func_groups.png`). Se cerró a la primera gracias a que las relaciones de reloj de la regresión se eligieron para cubrir `ratio x full`.
+- Nota: 100 % funcional significa que se ejercitó todo lo que el modelo describe; la matriz de bugs es la evidencia complementaria.
+
+**Siguiente:** cobertura de código y corrida en Xcelium.
 
 ## 2026-12-16 (cierre del día) — Matriz de bugs con la regresión UVM
 

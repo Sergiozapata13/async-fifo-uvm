@@ -2,7 +2,7 @@
 
 FIFO asíncrono de doble reloj (punteros Gray + sincronizadores de 2 FF), diseñado desde cero y verificado con UVM 1.2, aserciones SVA y cobertura funcional y de código.
 
-> Estado: **semana 1 — RTL y aserciones SVA validados en Icarus, Verilator y Vivado xsim 2025.2.** Siguiente: agente de escritura UVM.
+> Estado: **ambiente UVM completo. Regresión 45/45 PASS, cobertura funcional 100 %, 8/8 bugs detectados.** Siguiente: cobertura de código y corrida en Cadence Xcelium.
 
 ## DUT
 
@@ -43,6 +43,16 @@ rtl/
 
 ## Resultados
 
+| Métrica | Valor |
+| --- | --- |
+| Regresión UVM (xsim 2025.2) | **45/45 PASS**: 6 tests × 3 semillas, 6 relaciones de reloj (1:1 a 8:1 y 1:8) |
+| Cobertura funcional combinada (`xcrg`) | **100 %** en `cg_wr`, `cg_rd`, `cg_reset`, `cg_end` |
+| Bugs inyectados detectados | **8/8** |
+| Aserciones SVA | 15, sin disparos en el RTL limpio |
+
+![Cobertura funcional por covergroup](doc/img/cov_func_groups.png)
+
+
 | Configuración | Resultado |
 | --- | --- |
 | RTL limpio, 5 relaciones de reloj (1:1 a 8:1 y 1:8), 3 semillas | 15/15 PASS, ocupación máxima 16/16 |
@@ -67,5 +77,6 @@ Las corridas que no fallan con B3–B6 son las de `wr_fill_test` (no lee) o trá
 - [x] Interfaces y agente de escritura UVM (`wr_fill_test` PASS en xsim; con BUG_3 falla por SVA)
 - [x] Agente de lectura, modelo de referencia y scoreboard: regresión 27/27 PASS; BUG_6 detectado por el scoreboard en 24/27
 - [x] `mid_reset_test` (T10) y cobertura funcional; regresión 45/45 PASS
-- [ ] Cierre de cobertura funcional al 100 % y cobertura de código
+- [x] Cobertura funcional al 100 % (combinada de 45 corridas)
+- [ ] Cobertura de código (línea, rama, condición, toggle)
 - [ ] Corrida en Cadence Xcelium (EDA Playground)
