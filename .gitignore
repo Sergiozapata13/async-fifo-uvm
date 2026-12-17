@@ -1,0 +1,14 @@
+sim/out/
+*.vvp
+*.vcd
+*.fst
+*.wdb
+*.jou
+*.log
+*.pb
+xsim.dir/
+xsim.codeCov/
+xsim.covdb/
+.Xil/
+dsim_work/
+obj_dir/
