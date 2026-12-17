@@ -11,7 +11,10 @@ Registro de avances del FIFO asíncrono con verificación UVM. La entrada más r
 - `fifo_cov`: 4 covergroups (`cg_wr`, `cg_rd`, `cg_reset`, `cg_end`) con crosses y bins "pesimistas" de F7 (escritura bloqueada con DEPTH-1, lectura bloqueada con 1).
 - Regresión ampliada a 45 corridas (nuevas relaciones de reloj para cerrar `ratio x full`) y reporte HTML de cobertura combinada con `xcrg`.
 
-**Siguiente:** correr la regresión y revisar los huecos de cobertura.
+**Resultado en xsim 2025.2 (a la primera)**
+- `mid_reset_test`: PASS. 7 resets, 64 palabras descartadas (8, 8, 16, 16, 0 y 16 según el estado), recuperación limpia con 82/82 lecturas comparadas y residuo 0; ninguna aserción disparada durante los resets asíncronos con tráfico.
+- Regresión ampliada: **45/45 PASS** (6 tests, 3 semillas, 6 relaciones de reloj).
+- Pendiente: revisar el reporte combinado de cobertura de `xcrg`.
 
 ## 2026-12-16 (cierre del día) — Matriz de bugs con la regresión UVM
 

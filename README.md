@@ -66,6 +66,6 @@ Las corridas que no fallan con B3–B6 son las de `wr_fill_test` (no lee) o trá
 - [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
 - [x] Interfaces y agente de escritura UVM (`wr_fill_test` PASS en xsim; con BUG_3 falla por SVA)
 - [x] Agente de lectura, modelo de referencia y scoreboard: regresión 27/27 PASS; BUG_6 detectado por el scoreboard en 24/27
-- [ ] `mid_reset_test` (T10) y cobertura funcional — escritos, pendientes de correr
+- [x] `mid_reset_test` (T10) y cobertura funcional; regresión 45/45 PASS
 - [ ] Cierre de cobertura funcional al 100 % y cobertura de código
 - [ ] Corrida en Cadence Xcelium (EDA Playground)
