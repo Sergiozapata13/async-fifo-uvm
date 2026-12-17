@@ -2,6 +2,17 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-16 (noche, 2) — Agente de lectura, scoreboard y tests con tráfico
+
+**Hecho**
+- Agente de lectura: `rd_item`, `rd_driver` (no mira `rempty`, para probar underflow), `rd_monitor` (muestrea `rdata` antes del flanco que acepta la lectura, por ser first-word-fall-through), `rd_agent`.
+- `fifo_scoreboard` con modelo de cola: compara dato y orden, y marca como error un overflow o underflow aceptado por el DUT.
+- Secuencias `rd_burst_seq` y `rd_drain_seq` (lee hasta vaciar todo lo escrito).
+- Tests: `smoke_test` (T1), `fill_drain_test` (T2: 4 rondas de llenado con overflow y vaciado con underflow), `random_test` (T5).
+- `sim\xsim\regress.bat`: 27 corridas (5 tests, 3 semillas, 5 relaciones de reloj) con resumen PASS/FAIL.
+
+**Siguiente:** correr la regresión en xsim, limpia y con BUG_6 (el bug de dato que ninguna aserción detecta).
+
 ## 2026-12-16 (noche) — Agente de escritura UVM
 
 **Hecho**

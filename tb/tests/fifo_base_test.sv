@@ -19,6 +19,7 @@ class fifo_base_test extends uvm_test;
     if (!uvm_config_db#(virtual fifo_rd_if #(DATA_W))::get(this, "", "rd_vif", rd_vif))
       `uvm_fatal("TEST", "no se encontro 'rd_vif' en config_db")
     uvm_config_db#(virtual fifo_wr_if #(DATA_W))::set(this, "env.wr_agt", "vif", wr_vif);
+    uvm_config_db#(virtual fifo_rd_if #(DATA_W))::set(this, "env.rd_agt", "vif", rd_vif);
     env = fifo_env::type_id::create("env", this);
   endfunction
 

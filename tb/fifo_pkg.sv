@@ -24,13 +24,22 @@ package fifo_pkg;
   `include "agents/wr_agent/wr_monitor.sv"
   `include "agents/wr_agent/wr_agent.sv"
 
+  // Agente de lectura
+  `include "agents/rd_agent/rd_item.sv"
+  `include "agents/rd_agent/rd_driver.sv"
+  `include "agents/rd_agent/rd_monitor.sv"
+  `include "agents/rd_agent/rd_agent.sv"
+
   // Secuencias
   `include "seq/wr_seq_lib.sv"
+  `include "seq/rd_seq_lib.sv"
 
   // Ambiente
+  `include "env/fifo_scoreboard.sv"
   `include "env/fifo_env.sv"
 
   // Tests
   `include "tests/fifo_base_test.sv"
   `include "tests/wr_fill_test.sv"
+  `include "tests/fifo_traffic_tests.sv"
 endpackage

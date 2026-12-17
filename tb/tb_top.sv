@@ -53,9 +53,6 @@ module tb_top;
     @(negedge rclk) rd_if.rrst_n = 1'b1;
   end
 
-  // Lectura inactiva hasta que exista el agente de lectura
-  initial rd_if.rinc = 1'b0;
-
   initial begin
     uvm_config_db#(virtual fifo_wr_if #(DATA_W))::set(null, "uvm_test_top", "wr_vif", wr_if);
     uvm_config_db#(virtual fifo_rd_if #(DATA_W))::set(null, "uvm_test_top", "rd_vif", rd_if);

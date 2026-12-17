@@ -4,6 +4,9 @@ REM Uso (desde la raiz del repo, con settings64.bat cargado):
 REM   sim\xsim\uvm.bat                       wr_fill_test, semilla 1
 REM   sim\xsim\uvm.bat wr_fill_test 7        semilla 7
 REM   sim\xsim\uvm.bat wr_fill_test 1 BUG_3  con un bug inyectado
+REM Relaciones de reloj (opcional, en ps), antes de llamar:
+REM   set WCLK_PS=5000
+REM   set RCLK_PS=40000
 
 setlocal
 set TEST=%1
@@ -30,6 +33,8 @@ REM cmd parte los argumentos en '=', asi que las opciones van en un archivo (-f)
 > xsim_args.txt echo -testplusarg UVM_TESTNAME=%TEST%
 >> xsim_args.txt echo -testplusarg UVM_NO_RELNOTES
 >> xsim_args.txt echo -sv_seed %SEED%
+if defined WCLK_PS >> xsim_args.txt echo -testplusarg WCLK_PS=%WCLK_PS%
+if defined RCLK_PS >> xsim_args.txt echo -testplusarg RCLK_PS=%RCLK_PS%
 call xsim fifo_snap -R -f xsim_args.txt -log %TEST%_s%SEED%.log
 
 popd

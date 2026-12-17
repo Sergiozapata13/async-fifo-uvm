@@ -1,11 +1,12 @@
 // fifo_env.sv
-// Ambiente: por ahora solo el agente de escritura. El agente de lectura,
-// el scoreboard y la cobertura se agregan en la siguiente etapa.
+// Ambiente: agente de escritura, agente de lectura y scoreboard.
 
 class fifo_env extends uvm_env;
   `uvm_component_utils(fifo_env)
 
-  wr_agent wr_agt;
+  wr_agent        wr_agt;
+  rd_agent        rd_agt;
+  fifo_scoreboard sb;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -14,5 +15,12 @@ class fifo_env extends uvm_env;
   function void build_phase(uvm_phase phase);
     super.build_phase(phase);
     wr_agt = wr_agent::type_id::create("wr_agt", this);
+    rd_agt = rd_agent::type_id::create("rd_agt", this);
+    sb     = fifo_scoreboard::type_id::create("sb", this);
+  endfunction
+
+  function void connect_phase(uvm_phase phase);
+    wr_agt.mon.ap.connect(sb.wr_imp);
+    rd_agt.mon.ap.connect(sb.rd_imp);
   endfunction
 endclass

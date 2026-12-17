@@ -33,7 +33,8 @@ rtl/
 | `./sim/sva_check.sh [BUG_n\|SYNC1]` | Verilator `--assert` | Humo con las aserciones SVA ligadas por `bind` |
 | `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | Hello world de UVM 1.2 |
 | `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Humo + SVA |
-| `sim\xsim\uvm.bat [TEST] [SEED] [BUG_n]` / `run_xsim.sh uvm` | Vivado xsim 2025.2 | Test UVM |
+| `sim\xsim\uvm.bat [TEST] [SEED] [BUG_n]` / `run_xsim.sh uvm` | Vivado xsim 2025.2 | Un test UVM |
+| `sim\xsim\regress.bat [BUG_n]` | Vivado xsim 2025.2 | Regresión UVM: 27 corridas con resumen |
 
 ## Aserciones (`sva/`)
 
@@ -63,6 +64,6 @@ rtl/
 - [x] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
 - [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
 - [x] Interfaces y agente de escritura UVM (`wr_fill_test` PASS en xsim; con BUG_3 falla por SVA)
-- [ ] Agente de lectura, modelo de referencia y scoreboard
+- [ ] Agente de lectura, modelo de referencia y scoreboard (escrito: `smoke_test`, `fill_drain_test`, `random_test`) — pendiente de correr
 - [ ] Tests T1–T13, cobertura y regresión
 - [ ] Corrida en Cadence Xcelium (EDA Playground)
