@@ -2,6 +2,34 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-19 — Cobertura de código en la regresión
+
+**Hecho**
+- `regress.bat`: `xelab --cc_type sbct --cov_db_name fifo_cc` (statement, branch, condition y toggle) y un segundo `xcrg` que genera el reporte HTML completo de cobertura de código (`cov_code\`), sin filtrar.
+- `cc_rtl_summary.ps1`: tabla solo con los módulos de `rtl\`, leída del reporte de `xcrg`. El total del RTL suma conteos cubiertos y totales; no promedia porcentajes.
+
+**Aprendido (xsim 2025.2)**
+- Las 45 corridas de `xsim` se acumulan en una sola base de cobertura de código, la que crea `xelab`. El `-cov_db_name` de `xsim` solo afecta a la cobertura funcional.
+- xsim no permite limitar la instrumentación al RTL: compilar RTL y testbench en librerías separadas da el mismo reporte (incluye `tb_top`, `fifo_pkg`, interfaces, SVA y `uvm_pkg`). Se eligió filtrar solo el reporte, sin exclusiones.
+- El toggle de xsim cuenta solo señales internas de cada módulo, no los puertos.
+
+**Resultado en xsim 2025.2:** regresión **45/45 PASS**, cobertura funcional 100 %.
+
+| Módulo | Statement | Branch | Condition | Toggle |
+| --- | --- | --- | --- | --- |
+| async_fifo | 100 % (4/4) | 50,00 % (2/4) | 50,00 % (2/4) | 53,49 % (46/86) |
+| fifo_mem | 100 % (2/2) | 100 % (2/2) | n/a (0/0) | 100 % (256/256) |
+| rptr_empty | 100 % (7/7) | 100 % (2/2) | 100 % (4/4) | 100 % (22/22) |
+| sync_2ff | 100 % (5/5) | 100 % (2/2) | 100 % (2/2) | 100 % (20/20) |
+| wptr_full | 100 % (7/7) | 100 % (2/2) | 100 % (4/4) | 100 % (22/22) |
+| **Total RTL** | **100 % (25/25)** | **83,33 % (10/12)** | **85,71 % (12/14)** | **90,15 % (366/406)** |
+
+**Huecos (sin pruebas ni exclusiones nuevas)**
+- `rtl/async_fifo.sv:36-37` (2 branches, 2 conditions): ramas verdaderas de los chequeos de parámetros con `$fatal`. Inalcanzables con parámetros legales; cubrirlas abortaría la simulación.
+- `rtl/async_fifo.sv:41` (toggle 0/40): `wptr`, `rptr`, `wq2_rptr` y `rq2_wptr` aparecen sin toggles, pero una simulación de prueba (`random_test`, semilla 1) muestra que todos sus bits cambian en ambas direcciones. Son las únicas redes conectadas a puertos de `sync_2ff`. Hipótesis: problema de medición de xsim. Pendiente de confirmar.
+
+**Siguiente:** investigar el toggle de las redes conectadas a `sync_2ff`.
+
 ## 2026-12-16 (noche, 3) — Reset a mitad de operación y cobertura funcional
 
 **Hecho**

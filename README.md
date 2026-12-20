@@ -45,7 +45,7 @@ rtl/
 
 | Métrica | Valor |
 | --- | --- |
-| Regresión UVM (xsim 2025.2) | **45/45 PASS**: 6 tests × 3 semillas, 6 relaciones de reloj (1:1 a 8:1 y 1:8) |
+| Regresión UVM (xsim 2025.2) | **45/45 PASS**: 5 tests, 15 combinaciones test/reloj × 3 semillas, 6 relaciones de reloj (1:1 a 8:1 y 1:8) |
 | Cobertura funcional combinada (`xcrg`) | **100 %** en `cg_wr`, `cg_rd`, `cg_reset`, `cg_end` |
 | Bugs inyectados detectados | **8/8** |
 | Aserciones SVA | 15, sin disparos en el RTL limpio |
