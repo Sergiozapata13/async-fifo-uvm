@@ -2,6 +2,35 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-20 — Causa del hueco de toggle en `async_fifo`
+
+**Causa confirmada:** xsim 2025.2 reporta 0 toggles en una red que sale de un puerto de salida y entra a dos o más puertos de entrada, aunque la red cambie de valor. No es un hueco del RTL ni falta una prueba.
+
+| Red (`rtl/async_fifo.sv:41`) | Sale de | Entra a | Toggle reportado |
+| --- | --- | --- | --- |
+| `wptr` | `u_wptr_full` | `u_sync_w2r.d` y `u_sva` (bind) | 0 |
+| `rptr` | `u_rptr_empty` | `u_sync_r2w.d` y `u_sva` | 0 |
+| `wq2_rptr` | `u_sync_r2w.q` | `u_wptr_full` y `u_sva` | 0 |
+| `rq2_wptr` | `u_sync_w2r.q` | `u_rptr_empty` y `u_sva` | 0 |
+| `wbin`, `rbin` | `u_wptr_full`, `u_rptr_empty` | solo `u_sva` | cubierto |
+| `waddr`, `wclken` | `u_wptr_full`, lógica local | solo `u_mem` | cubierto |
+
+**Evidencia:** `sim\xsim\repro_toggle\run.bat`, un diseño mínimo sin UVM que cuenta las transiciones reales de cada red y las compara con `xcrg`. Todas las redes cambian 5/5 bits en ambas direcciones.
+
+| Red del reproductor | Cargas | Sin bind | Con bind |
+| --- | --- | --- | --- |
+| `n_one` | 1 flop | cubierto | cubierto |
+| `n_two` | 2 flops | 0 | 0 |
+| `n_sync` | `sync_2ff` + 1 flop | 0 | 0 |
+| `n_bind` | 1 flop (+ módulo ligado) | cubierto | 0 |
+| `n_bind_only` | solo el módulo ligado | cubierto | cubierto |
+
+**Aprendido**
+- El factor es el número de cargas de entrada, no `sync_2ff`, `$past` ni las aserciones: el `bind` solo suma una carga. La hipótesis anterior (redes conectadas a `sync_2ff`) era una coincidencia del diseño.
+- Las mismas transiciones sí quedan medidas en otros puntos: `wgray_next`/`rgray_next` en el origen y `sr` en `sync_2ff`, todos al 100 %.
+
+**Decisión:** no cambiar el RTL para esquivar la herramienta ni excluir esas redes. El toggle de xsim queda en 90,15 % (366/406) con esta limitación documentada; se compara con Xcelium cuando se haga esa corrida.
+
 ## 2026-12-19 — Cobertura de código en la regresión
 
 **Hecho**
