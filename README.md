@@ -2,7 +2,27 @@
 
 A dual-clock asynchronous FIFO, designed from scratch and verified with UVM 1.2, SystemVerilog assertions (SVA), and functional and code coverage. The pointers cross between clock domains in Gray code, through 2-flip-flop synchronizers.
 
-> **Status:** 45/45 regression runs pass, functional coverage is 100 %, and 8/8 injected bugs are detected. Next step: run the environment on Cadence Xcelium.
+> **Status:** verification closed on Vivado xsim: 45/45 runs pass, and every code coverage gap has an explanation. Next step: run the environment on Cadence Xcelium.
+
+## Summary
+
+This project covers the full path from RTL to verification closure for a small block with a real clock domain crossing problem. The numbers in this table come from Vivado xsim 2025.2 logs.
+
+| Metric | Result |
+| --- | --- |
+| UVM regression | **45/45 PASS**: 5 tests, 15 test/clock combinations × 3 seeds, 6 clock ratios |
+| Functional coverage | **100 %** in the 4 covergroups |
+| RTL code coverage | Statement 100 %, branch 83.33 %, condition 85.71 %, toggle 90.15 % * |
+| Injected bugs detected | **8/8** |
+
+\* The missing branches and conditions are unreachable parameter checks. The missing toggle bits are on 4 pointer buses that change in simulation, but xsim reports them as 0. See [RTL code coverage](#rtl-code-coverage).
+
+To run the full regression on Windows, open `cmd` in the root of the repository:
+
+```bat
+call <install path>\2025.2\Vivado\settings64.bat
+sim\xsim\regress.bat
+```
 
 ![FIFO architecture: two clock domains share a memory, and only the Gray pointers cross the boundary](doc/img/architecture.svg)
 
@@ -36,14 +56,6 @@ rtl/
 - **5 tests:** `smoke_test`, `wr_fill_test`, `fill_drain_test`, `random_test` and `mid_reset_test`.
 
 ## Results
-
-All results are from Vivado xsim 2025.2.
-
-| Metric | Result |
-| --- | --- |
-| UVM regression | **45/45 PASS**: 15 test/clock combinations × 3 seeds, with 6 clock ratios (from 8:1 to 1:8) |
-| Functional coverage, all runs combined | **100 %** in the 4 covergroups |
-| Injected bugs detected | **8/8** |
 
 ![Functional coverage by covergroup](doc/img/cov_func_groups.png)
 
