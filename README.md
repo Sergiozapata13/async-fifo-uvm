@@ -49,6 +49,8 @@ rtl/
 
 ## Verification environment
 
+![UVM environment: two agents drive and sample the FIFO through their interfaces, and both monitors feed the scoreboard and the coverage](doc/img/uvm_env.svg)
+
 - **Two UVM agents**, one per clock domain. The drivers ignore `wfull` and `rempty` on purpose, so overflow and underflow are really attempted.
 - **Scoreboard** with a queue as the reference model. It checks data and order, and it clears the model on each reset.
 - **15 assertions and 6 cover properties** in `sva/async_fifo_sva.sv`, connected with `bind`, so the RTL is not modified. In the UVM flow, each assertion failure is reported as a `UVM_ERROR` and fails the test.
