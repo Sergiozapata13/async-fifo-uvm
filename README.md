@@ -1,82 +1,115 @@
 # async-fifo-uvm
 
-FIFO asíncrono de doble reloj (punteros Gray + sincronizadores de 2 FF), diseñado desde cero y verificado con UVM 1.2, aserciones SVA y cobertura funcional y de código.
+A dual-clock asynchronous FIFO, designed from scratch and verified with UVM 1.2, SystemVerilog assertions (SVA), and functional and code coverage. The pointers cross between clock domains in Gray code, through 2-flip-flop synchronizers.
 
-> Estado: **ambiente UVM completo. Regresión 45/45 PASS, cobertura funcional 100 %, 8/8 bugs detectados.** Siguiente: cobertura de código y corrida en Cadence Xcelium.
+> **Status:** 45/45 regression runs pass, functional coverage is 100 %, and 8/8 injected bugs are detected. Next step: run the environment on Cadence Xcelium.
 
-## DUT
+![FIFO architecture: two clock domains share a memory, and only the Gray pointers cross the boundary](doc/img/architecture.svg)
 
-| Parámetro | Default | Descripción |
+## Design under test
+
+| Parameter | Default | Description |
 | --- | --- | --- |
-| `DATA_W` | 8 | Ancho de dato |
-| `ADDR_W` | 4 | Profundidad = 2^ADDR_W (16) |
-| `SYNC_STAGES` | 2 | Etapas del sincronizador (1 solo para inyección de bugs) |
+| `DATA_W` | 8 | Data width |
+| `ADDR_W` | 4 | Depth = 2^ADDR_W (16 entries) |
+| `SYNC_STAGES` | 2 | Synchronizer stages (1 is used only for bug injection) |
 
-- `rdata` es first-word-fall-through: muestra la cabeza del FIFO mientras `rempty = 0`.
-- `wfull` y `rempty` son registrados y pesimistas (latencia de sincronización de 2-3 ciclos).
-- Escritura con `wfull` y lectura con `rempty` se ignoran.
+- `rdata` is first-word fall-through: it shows the head of the FIFO while `rempty = 0`.
+- `wfull` and `rempty` are registered and pessimistic. They can take 2-3 cycles to clear, but they never report space or data that does not exist.
+- A write while `wfull` is high and a read while `rempty` is high are ignored.
 
 ```
 rtl/
-├── async_fifo.sv   top
-├── fifo_mem.sv     memoria de doble puerto
-├── sync_2ff.sv     sincronizador multi-bit
-├── wptr_full.sv    puntero de escritura y wfull
-└── rptr_empty.sv   puntero de lectura y rempty
+├── async_fifo.sv   top level
+├── fifo_mem.sv     dual-port memory
+├── sync_2ff.sv     multi-bit synchronizer
+├── wptr_full.sv    write pointer and wfull
+└── rptr_empty.sv   read pointer and rempty
 ```
 
-## Correr
+## Verification environment
 
-| Script | Herramienta | Qué hace |
-| --- | --- | --- |
-| `./sim/smoke.sh [BUG_n]` | Verilator (lint) + Icarus | Lint y 15 corridas de humo |
-| `./sim/sva_check.sh [BUG_n\|SYNC1]` | Verilator `--assert` | Humo con las aserciones SVA ligadas por `bind` |
-| `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | Hello world de UVM 1.2 |
-| `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Humo + SVA |
-| `sim\xsim\uvm.bat [TEST] [SEED] [BUG_n]` / `run_xsim.sh uvm` | Vivado xsim 2025.2 | Un test UVM |
-| `sim\xsim\regress.bat [BUG_n]` | Vivado xsim 2025.2 | Regresión UVM: 45 corridas, resumen y cobertura funcional combinada (HTML) |
-| `sim\xsim\bug_sweep.bat` | Vivado xsim 2025.2 | Regresión con cada bug B1–B8: matriz de detección |
+- **Two UVM agents**, one per clock domain. The drivers ignore `wfull` and `rempty` on purpose, so overflow and underflow are really attempted.
+- **Scoreboard** with a queue as the reference model. It checks data and order, and it clears the model on each reset.
+- **15 assertions and 6 cover properties** in `sva/async_fifo_sva.sv`, connected with `bind`, so the RTL is not modified. In the UVM flow, each assertion failure is reported as a `UVM_ERROR` and fails the test.
+- **Functional coverage** with 4 covergroups: writes, reads, resets, and end-of-test conditions such as clock ratio × FIFO full.
+- **5 tests:** `smoke_test`, `wr_fill_test`, `fill_drain_test`, `random_test` and `mid_reset_test`.
 
-## Aserciones (`sva/`)
+## Results
 
-15 aserciones y 6 cover properties en `async_fifo_sva.sv`, conectadas con `bind` sin tocar el RTL. En el flujo UVM (`+define+ASYNC_FIFO_UVM`) cada fallo se reporta como `UVM_ERROR` y hace fallar el test. Cubren: protección de overflow y underflow, punteros Gray de un bit, flags contra ocupación, estado de reset, ausencia de X y latencia del sincronizador.
+All results are from Vivado xsim 2025.2.
 
-## Resultados
-
-| Métrica | Valor |
+| Metric | Result |
 | --- | --- |
-| Regresión UVM (xsim 2025.2) | **45/45 PASS**: 5 tests, 15 combinaciones test/reloj × 3 semillas, 6 relaciones de reloj (1:1 a 8:1 y 1:8) |
-| Cobertura funcional combinada (`xcrg`) | **100 %** en `cg_wr`, `cg_rd`, `cg_reset`, `cg_end` |
-| Bugs inyectados detectados | **8/8** |
-| Aserciones SVA | 15, sin disparos en el RTL limpio |
+| UVM regression | **45/45 PASS**: 15 test/clock combinations × 3 seeds, with 6 clock ratios (from 8:1 to 1:8) |
+| Functional coverage, all runs combined | **100 %** in the 4 covergroups |
+| Injected bugs detected | **8/8** |
 
-![Cobertura funcional por covergroup](doc/img/cov_func_groups.png)
+![Functional coverage by covergroup](doc/img/cov_func_groups.png)
 
+### RTL code coverage
 
-| Configuración | Resultado |
-| --- | --- |
-| RTL limpio, 5 relaciones de reloj (1:1 a 8:1 y 1:8), 3 semillas | 15/15 PASS, ocupación máxima 16/16 |
-
-| Bug inyectado | Humo sin SVA (de 15) | Humo + SVA (de 15) | **Regresión UVM (de 27)** | Quién lo detecta |
+| Module | Statement | Branch | Condition | Toggle |
 | --- | --- | --- | --- | --- |
-| B1 conversión Gray errónea | 15 | 15 | **27** | A3, A5, A7, A7R + scoreboard |
-| B2 comparación de lleno sin invertir MSB | 15 | 15 | **27** | A5, A7, A7R + scoreboard |
-| B3 escritura con lleno | 12 | 12 | **23** | A1, A7 + scoreboard (solo si el FIFO llega a llenarse) |
-| B4 lectura con vacío | 15 | 15 | **24** | A2, A7R + scoreboard |
-| B5 rempty con puntero actual | 5 | 15 | **24** | A6 |
-| B6 dirección de lectura + 1 | 15 | 15 | **24** | solo el scoreboard (error de dato) |
-| B7 reset incompleto del sincronizador | 14 | 0 | **27** | A8 (simulación de 4 estados: la etapa sin reset queda en X) |
-| B8 sincronizador de 1 etapa | 0 | 15 | **27** | A11, A12 (latencia estructural) |
+| `async_fifo` | 100 % (4/4) | 50.00 % (2/4) | 50.00 % (2/4) | 53.49 % (46/86) |
+| `fifo_mem` | 100 % (2/2) | 100 % (2/2) | n/a | 100 % (256/256) |
+| `rptr_empty` | 100 % (7/7) | 100 % (2/2) | 100 % (4/4) | 100 % (22/22) |
+| `sync_2ff` | 100 % (5/5) | 100 % (2/2) | 100 % (2/2) | 100 % (20/20) |
+| `wptr_full` | 100 % (7/7) | 100 % (2/2) | 100 % (4/4) | 100 % (22/22) |
+| **Total RTL** | **100 % (25/25)** | **83.33 % (10/12)** | **85.71 % (12/14)** | **90.15 % (366/406)** |
 
-Las corridas que no fallan con B3–B6 son las de `wr_fill_test` (no lee) o tráfico donde el FIFO nunca se llena: son casos donde el bug no se ejercita. **Los 8 bugs se detectan automáticamente.**
+The total adds the covered and total counts of the 5 modules. It is not an average of percentages. No code coverage exclusions are used, and every gap has an explanation:
 
-## Próximos pasos
+- **Branch and condition:** the missing items are the parameter checks in `async_fifo.sv` (lines 36-37). They call `$fatal`, so they are unreachable with legal parameters.
+- **Toggle:** the 40 missing bits belong to `wptr`, `rptr`, `wq2_rptr` and `rq2_wptr`. In my tests, xsim reports 0 toggles for a net that goes from an output port to two or more input ports, even when the net changes. A small test case in `sim/xsim/repro_toggle` reproduces this without UVM.
 
-- [x] Módulo SVA (`sva/async_fifo_sva.sv`) conectado con `bind`
-- [x] Hello world de UVM y humo con SVA en xsim (5/5 PASS)
-- [x] Interfaces y agente de escritura UVM (`wr_fill_test` PASS en xsim; con BUG_3 falla por SVA)
-- [x] Agente de lectura, modelo de referencia y scoreboard: regresión 27/27 PASS; BUG_6 detectado por el scoreboard en 24/27
-- [x] `mid_reset_test` (T10) y cobertura funcional; regresión 45/45 PASS
-- [x] Cobertura funcional al 100 % (combinada de 45 corridas)
-- [ ] Cobertura de código (línea, rama, condición, toggle)
-- [ ] Corrida en Cadence Xcelium (EDA Playground)
+xsim does not count module ports in toggle coverage, so signals such as `wfull` and `rdata` are not part of these numbers.
+
+### Bug injection
+
+Coverage shows that a scenario happened. Bug injection shows that the environment can see a failure in that scenario. Each bug is enabled with a compile-time macro.
+
+| Injected bug | Smoke test (of 15) | Smoke test + SVA (of 15) | **UVM regression (of 45)** | Detected by |
+| --- | --- | --- | --- | --- |
+| B1: wrong binary-to-Gray conversion | 15 | 15 | **45** | A3, A5, A7, A7R + scoreboard |
+| B2: full comparison without inverting the 2 MSBs | 15 | 15 | **45** | A5, A7, A7R + scoreboard |
+| B3: write while full | 12 | 12 | **41** | A1, A7, A7R + scoreboard |
+| B4: read while empty | 15 | 15 | **42** | A2, A7, A7R, A10 + scoreboard |
+| B5: `rempty` uses the current pointer | 5 | 15 | **42** | A6 in all 42 runs, scoreboard in 24 |
+| B6: read address + 1 | 15 | 15 | **42** | scoreboard in all 42 runs, A10 in 11 |
+| B7: incomplete synchronizer reset | 14 | 0 | **45** | A8 (needs 4-state simulation) |
+| B8: 1-stage synchronizer | 0 | 15 | **45** | A11, A12 (latency check) |
+
+The numbers are failing runs, so higher is better. The runs that still pass do not exercise the bug:
+
+- **B3:** in 3 `random_test` runs with a read clock 8 times faster, and in 1 `smoke_test` run, no write is attempted while the FIFO is full.
+- **B4, B5 and B6:** the 3 `wr_fill_test` runs only write, they never read.
+
+### What this does not cover
+
+RTL simulation does not model metastability. Structural CDC analysis, formal verification and gate-level simulation are outside the scope of this project.
+
+## How to run
+
+Run the scripts from the root of the repository. For the Vivado scripts, load `settings64.bat` first.
+
+| Script | Tool | What it does |
+| --- | --- | --- |
+| `sim\xsim\regress.bat [BUG_n]` | Vivado xsim 2025.2 | Full regression: 45 runs, summary, functional coverage and code coverage |
+| `sim\xsim\uvm.bat [TEST] [SEED] [BUG_n]` / `run_xsim.sh uvm` | Vivado xsim 2025.2 | One UVM test |
+| `sim\xsim\bug_sweep.bat` | Vivado xsim 2025.2 | Full regression with each bug, B1 to B8 |
+| `sim\xsim\repro_toggle\run.bat` | Vivado xsim 2025.2 | Test case for the toggle coverage limitation |
+| `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Smoke test + SVA |
+| `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | UVM 1.2 hello world, to check the installation |
+| `./sim/smoke.sh [BUG_n]` | Verilator (lint) + Icarus | Lint and 15 smoke runs |
+| `./sim/sva_check.sh [BUG_n\|SYNC1]` | Verilator `--assert` | Smoke test with the assertions |
+
+## Roadmap
+
+- [x] RTL, assertions and smoke test
+- [x] UVM environment with two agents, scoreboard and 5 tests
+- [x] Functional coverage closed at 100 %
+- [x] RTL code coverage, with every gap explained
+- [ ] Run on Cadence Xcelium (EDA Playground) and compare toggle coverage
+
+The project log, in Spanish, is in [doc/bitacora.md](doc/bitacora.md).

@@ -2,6 +2,27 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-21 — Matriz de bugs con 45 corridas y README en inglés
+
+**Resultado (`bug_sweep.bat`, corridas que fallan de 45):** B1 45 · B2 45 · B3 41 · B4 42 · B5 42 · B6 42 · B7 45 · B8 45. Los 8 bugs se detectan. Regresión limpia posterior: **45/45 PASS**, cobertura funcional 100 % y cobertura de código sin cambios.
+
+**Corridas que pasan con el bug puesto**
+- B3: `random_test` con 40000/5000 ps (3 semillas) y `smoke_test` semilla 1. En el RTL limpio, esas 4 corridas tienen 0 intentos de escritura con `wfull`, así que el bug no se ejercita.
+- B4, B5 y B6: `wr_fill_test` (3 semillas), que no lee.
+
+**Correcciones a entradas anteriores**
+- B6 no lo ve solo el scoreboard: el scoreboard lo detecta en las 42 corridas que fallan, pero A10 (`rdata` con X en una lectura aceptada) también se dispara en 11. Leer una posición que nunca se escribió devuelve X.
+- B5: A6 lo detecta en las 42 corridas que fallan; el scoreboard, solo en 24.
+- La regresión tiene 5 tests, no 6 (entrada del 2026-12-16, noche, 3).
+
+**Hecho**
+- README reescrito en inglés, con cobertura de código, matriz nueva y diagrama de arquitectura (`doc/img/architecture.svg`).
+
+**Aprendido**
+- xsim guarda el log anterior como `*.backup.log` cuando se repite una corrida. Al buscar errores en `sim\out\xsim_regress` hay que excluir esos archivos.
+
+**Siguiente:** corrida en Cadence Xcelium y comparación del toggle.
+
 ## 2026-12-20 — Causa del hueco de toggle en `async_fifo`
 
 **Causa confirmada:** xsim 2025.2 reporta 0 toggles en una red que sale de un puerto de salida y entra a dos o más puertos de entrada, aunque la red cambie de valor. No es un hueco del RTL ni falta una prueba.
