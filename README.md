@@ -2,7 +2,7 @@
 
 A dual-clock asynchronous FIFO, designed from scratch and verified with UVM 1.2, SystemVerilog assertions (SVA), and functional and code coverage. The pointers cross between clock domains in Gray code, through 2-flip-flop synchronizers.
 
-> **Status:** verification closed on Vivado xsim: 45/45 runs pass, and every code coverage gap has an explanation. Next step: run the environment on Cadence Xcelium.
+> **Status:** verification closed on Vivado xsim: 45/45 runs pass, and every code coverage gap has an explanation. A reduced regression also passes on Cadence Xcelium (15/15).
 
 ## Summary
 
@@ -97,6 +97,12 @@ The numbers are failing runs, so higher is better. The runs that still pass do n
 - **B3:** in 3 `random_test` runs with a read clock 8 times faster, and in 1 `smoke_test` run, no write is attempted while the FIFO is full.
 - **B4, B5 and B6:** the 3 `wr_fill_test` runs only write, they never read.
 
+### Second simulator: Cadence Xcelium
+
+The same environment also runs on Xcelium 25.03, through EDA Playground: **15/15 PASS**, with the 15 test/clock combinations and 1 seed. The 6 cover properties run only there, because xsim does not support them, and **all 6 are hit**. For example, a reset while the FIFO is full (C5) is hit only by `mid_reset_test`.
+
+EDA Playground does not include IMC, the Cadence coverage viewer, so there are no Xcelium code coverage numbers here.
+
 ### What this does not cover
 
 RTL simulation does not model metastability. Structural CDC analysis, formal verification and gate-level simulation are outside the scope of this project.
@@ -113,6 +119,7 @@ Run the scripts from the root of the repository. For the Vivado scripts, load `s
 | `sim\xsim\repro_toggle\run.bat` | Vivado xsim 2025.2 | Test case for the toggle coverage limitation |
 | `sim\xsim\smoke_sva.bat [BUG_n]` / `run_xsim.sh smoke` | Vivado xsim 2025.2 | Smoke test + SVA |
 | `sim\xsim\hello.bat` / `run_xsim.sh hello` | Vivado xsim 2025.2 | UVM 1.2 hello world, to check the installation |
+| `sim\xcelium\make_playground.ps1` + `run.bash` | Cadence Xcelium 25.03 (EDA Playground) | Builds the files to paste in EDA Playground, and runs 15 UVM runs there |
 | `./sim/smoke.sh [BUG_n]` | Verilator (lint) + Icarus | Lint and 15 smoke runs |
 | `./sim/sva_check.sh [BUG_n\|SYNC1]` | Verilator `--assert` | Smoke test with the assertions |
 
@@ -122,6 +129,7 @@ Run the scripts from the root of the repository. For the Vivado scripts, load `s
 - [x] UVM environment with two agents, scoreboard and 5 tests
 - [x] Functional coverage closed at 100 %
 - [x] RTL code coverage, with every gap explained
-- [ ] Run on Cadence Xcelium (EDA Playground) and compare toggle coverage
+- [x] Reduced regression on Cadence Xcelium (EDA Playground), with the 6 cover properties hit
+- [ ] Compare toggle coverage on Xcelium (needs IMC)
 
 The project log, in Spanish, is in [doc/bitacora.md](doc/bitacora.md).

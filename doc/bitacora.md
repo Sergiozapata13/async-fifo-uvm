@@ -2,6 +2,32 @@
 
 Registro de avances del FIFO asíncrono con verificación UVM. La entrada más reciente va primero.
 
+## 2026-12-22 — Corrida en Cadence Xcelium 25.03 (EDA Playground)
+
+**Hecho**
+- `sim/xcelium/make_playground.ps1` arma `design.sv` y `testbench.sv` a partir del código del repo; `sim/xcelium/run.bash` corre las 15 combinaciones de test y reloj con 1 semilla. RTL, aserciones y modelo de cobertura sin cambios.
+
+**Resultados**
+- Regresión reducida: 15/15 PASS (semilla 1), en 22 s.
+- Las 6 cover properties se cumplen. Es la primera vez que corren, porque xsim no las soporta:
+
+| Cover property | Corridas que la cumplen (de 15) |
+| --- | --- |
+| C1: FIFO se llena y se libera | 12 |
+| C2: FIFO deja de estar vacío y se vacía | 14 |
+| C3: escritura con un solo lugar libre | 13 |
+| C4: vuelta del puntero de escritura | 15 |
+| C4: vuelta del puntero de lectura | 14 |
+| C5: reset con el FIFO lleno | 3 (solo `mid_reset_test`) |
+
+- C1 y C3 no se cumplen en `random_test` 40000/5000: con la lectura 8 veces más rápida el FIFO no se llena. Coincide con las corridas en que B3 no se detecta.
+
+**Aprendido**
+- Xcelium no aplica `-timescale` a los `package`: `fifo_pkg` quedaba en 1ns/1ns y los literales `1ps` se redondeaban a 0. Eso anulaba la espera final de 30 ciclos y la ventana de `cg_reset`, y el test pasaba igual. Se vio por la advertencia `TSNSPK`, no por una falla. El generador ahora pone `` `timescale 1ns/1ps `` al inicio de los dos archivos.
+- EDA Playground no tiene IMC, la herramienta que lee la cobertura de Xcelium. La comparación del toggle queda pendiente; la causa del hueco sigue apoyada en `sim/xsim/repro_toggle`.
+
+**Siguiente:** comparar el toggle si hay acceso a IMC.
+
 ## 2026-12-21 — Matriz de bugs con 45 corridas y README en inglés
 
 **Resultado (`bug_sweep.bat`, corridas que fallan de 45):** B1 45 · B2 45 · B3 41 · B4 42 · B5 42 · B6 42 · B7 45 · B8 45. Los 8 bugs se detectan. Regresión limpia posterior: **45/45 PASS**, cobertura funcional 100 % y cobertura de código sin cambios.
